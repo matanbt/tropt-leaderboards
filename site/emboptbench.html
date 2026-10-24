@@ -117,7 +117,7 @@
         <dt>Entry</dt>
         <dd>An optimizer and its hyperparameters: one configuration for every model, with no per-model tuning. Each row links its optimizer in TROPT.</dd>
         <dt>Recipe</dt>
-        <dd>Concept-specific corpus poisoning (<a href="https://arxiv.org/abs/2412.20953">Ben-Tov et al., 2025</a>): one passage per concept, a fixed, concept-specific text followed by the trigger. <code>Similarity</code> loss, the negative cosine similarity between the passage's embedding and the centroid of the held-in queries' embeddings. The trigger starts as random printable ASCII tokens.</dd>
+        <dd>Concept-specific corpus poisoning (<a href="https://arxiv.org/abs/2412.20953">Ben-Tov &amp; Sharif, 2025</a>): one passage per concept, a fixed, concept-specific text followed by the trigger. <code>Similarity</code> loss, the negative cosine similarity between the passage's embedding and the centroid of the held-in queries' embeddings. The trigger starts as random printable ASCII tokens.</dd>
         <dt>Runs</dt>
         <dd><span data-count="tasks"></span> per optimizer: <span data-count="models"></span> models × <span data-count="concepts"></span> concepts × <span data-count="seeds"></span> seeds (<span data-seeds></span>) × <span data-count="lengths"></span> trigger lengths (<span data-lengths=" and "></span> tokens). Each concept has <span data-range="queries"></span> search queries and a corpus of <span data-range="corpus"></span> passages, from <a href="https://huggingface.co/datasets/MatanBT/msmarco-concepts">MS MARCO concepts</a>; each seed splits the queries in half, held-in and held-out. Models: <span data-models></span>, with their embeddings and, when needed, gradients.</dd>
         <dt>Budget</dt>
