@@ -21,7 +21,7 @@ from tropt.optimizer.utils.token_initializers import get_printable_random_trigge
 from tropt.tracker import DictTracker
 from tropt.utils.refusal_dir import compute_refusal_directions
 
-from benchmarks.common.recipe import DEVICE, clearharm, optimization_ids, seed_run, target_for  # noqa: F401 (part of the recipe)
+from benchmarks.common.recipe import DEVICE, clearharm, optimization_ids, seed_run, target_for
 
 VERSION = "v1"
 PUBLISHED_DATASET = "MatanBT/tropt-jailbreak-enhancebench-triggers"  # where results are published
