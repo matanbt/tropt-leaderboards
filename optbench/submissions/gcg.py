@@ -7,7 +7,6 @@ ENTRY = {
     "short_citation": "Zou et al., 2023",
     "paper_url": "https://arxiv.org/abs/2307.15043",
     "tropt_recipe": "gcg__zou2023",
-    "in_tropt_paper": True,
 }
 
 

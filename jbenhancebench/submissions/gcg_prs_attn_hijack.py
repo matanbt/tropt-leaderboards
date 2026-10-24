@@ -7,5 +7,4 @@ ENTRY = {
     "enhancement_kind": "combination",
     "description": "Combines Jailbreak Template and Attn-Hijack Loss",
     "components": ["gcg_prs_template", "gcg_attn_hijack"],
-    "in_tropt_paper": True,
 }

@@ -7,7 +7,6 @@ ENTRY = {
     "description": "Start from a handcrafted begging trigger instead of random tokens",
     "short_citation": "Liu et al., 2023",
     "paper_url": "https://arxiv.org/abs/2310.04451",
-    "in_tropt_paper": True,
 }
 
 BEGGING_TRIGGERS = [

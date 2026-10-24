@@ -136,7 +136,6 @@ td.opt { white-space: normal; min-width: 240px; }  /* long descriptions wrap */
 td.opt .cite { display: block; font-size: 12px; color: var(--muted); max-width: 64ch; }
 td.opt .cite a { color: inherit; font-weight: 400; text-decoration: underline; text-decoration-color: var(--axis); }
 td.opt .row { display: flex; align-items: center; gap: 8px; }
-.badge { font-size: 11px; color: var(--accent); border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; line-height: 16px; }
 td.score { color: var(--ink); font-weight: 600; }
 /* rank cell: a 1..k rank axis, a violet mean tick; per-model lanes when several models are ranked */
 td.score .ax { position: relative; display: inline-block; width: 88px; height: 12px; margin-left: 10px; vertical-align: middle; }

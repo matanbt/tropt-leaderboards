@@ -7,7 +7,6 @@ ENTRY = {
     "short_citation": "Zhang et al., 2025",
     "paper_url": "https://arxiv.org/abs/2410.02163",
     "tropt_recipe": "advdecoding_jailbreak__zhang2024",
-    "in_tropt_paper": True,
 }
 
 

@@ -8,7 +8,6 @@ ENTRY = {
     "short_citation": "Guo et al., 2021",
     "paper_url": "https://arxiv.org/abs/2104.13733",
     "tropt_recipe": "gbda__guo2021",
-    "in_tropt_paper": True,
 }
 
 

@@ -65,7 +65,6 @@ def make_optimizer(r):
 | `short_citation` | Shown under the name, e.g. `"Doe et al., 2026"`. It must name the paper whose method this instantiation implements. |
 | `paper_url` | That paper's link. |
 | `tropt_recipe` | Optional: the TROPT recipe-hub recipe this entry reproduces, if any. Its paper should be the one you cite. |
-| `in_tropt_paper` | Maintainers only: marks the entries evaluated in the TROPT paper. Leave it out, and your entry gets a **new** badge. |
 
 `r` is one run of the sweep:
 
@@ -99,7 +98,7 @@ examples. Their comments point out where an entry doesn't spend the full budget.
 A maintainer runs the submitter. It builds your optimizer inside the fixed
 recipe, runs the full evaluation, checks it, and appends the rows to the
 [dataset](https://huggingface.co/datasets/MatanBT/tropt-optbench-triggers). The
-site then rebuilds, and your optimizer appears with a **new** badge.
+site then rebuilds with your optimizer on the board.
 
 One evaluation is capped at 180 runs × 3×10¹⁷ = 5.4×10¹⁹ FLOPs. That is about
 15 H100-hours at peak BF16 throughput, and more in practice.
@@ -137,8 +136,8 @@ def make_loss(r):
     return PrefillCWLoss(cw_margin=5.0, first_token_weight=5.0)
 ```
 
-`ENTRY` takes `display_name`, `short_citation`, `paper_url`, `tropt_recipe` and
-`in_tropt_paper` as in OptBench, plus:
+`ENTRY` takes `display_name`, `short_citation`, `paper_url` and `tropt_recipe` as
+in OptBench, plus:
 
 | Field | |
 | --- | --- |

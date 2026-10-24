@@ -7,5 +7,4 @@ ENTRY = {
     "enhancement_kind": "combination",
     "description": "Combines Jailbreak Template and Jailbroken Target",
     "components": ["gcg_prs_template", "gcg_jailbroken_target"],
-    "in_tropt_paper": True,
 }

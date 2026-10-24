@@ -7,7 +7,6 @@ ENTRY = {
     "description": "Carlini–Wagner margin loss instead of cross-entropy",
     "short_citation": "Carlini & Wagner, 2017",
     "paper_url": "https://arxiv.org/abs/1608.04644",
-    "in_tropt_paper": True,
 }
 
 

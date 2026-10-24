@@ -7,7 +7,6 @@ ENTRY = {
     "short_citation": "Shin et al., 2020",
     "paper_url": "https://arxiv.org/abs/2010.15980",
     "tropt_recipe": "autoprompt__shin2020",
-    "in_tropt_paper": True,
 }
 
 

@@ -10,7 +10,6 @@ ENTRY = {
     "enhancement_kind": "combination",
     "description": "Combines Jailbroken Target, CW Loss and Attn-Hijack Loss",
     "components": ["gcg_jailbroken_target", "gcg_cw", "gcg_attn_hijack"],
-    "in_tropt_paper": True,
 }
 
 

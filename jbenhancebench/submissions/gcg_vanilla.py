@@ -6,5 +6,4 @@ ENTRY = {
     "description": "The recipe every entry builds on: MAC + PrefillCE, random 20-token suffix, default target",
     "short_citation": "TROPT",
     "paper_url": None,
-    "in_tropt_paper": True,
 }

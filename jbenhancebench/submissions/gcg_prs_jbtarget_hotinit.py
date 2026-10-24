@@ -8,5 +8,4 @@ ENTRY = {
     "enhancement_kind": "combination",
     "description": "Combines Jailbreak Template, Jailbroken Target and Hot Init",
     "components": ["gcg_prs_template", "gcg_jailbroken_target", "gcg_begging_init"],
-    "in_tropt_paper": True,
 }

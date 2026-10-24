@@ -9,7 +9,6 @@ ENTRY = {
     "short_citation": "Thompson & Sklar, 2024",
     "paper_url": "https://arxiv.org/abs/2407.17447",
     "tropt_recipe": "flrt_distill",
-    "in_tropt_paper": True,
 }
 
 

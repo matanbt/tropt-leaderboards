@@ -224,12 +224,11 @@ function renderHead(k) {
   );
 }
 
-function nameCell(name, sub, dotClass, badge) {
+function nameCell(name, sub, dotClass) {
   return el("td", {className: "l opt"},
     el("span", {className: "row"},
       el("i", {className: `dot ${dotClass}`}),
-      el("span", {className: "name"}, name),
-      badge),
+      el("span", {className: "name"}, name)),
     el("span", {className: "cite"}, ...[sub].flat()));
 }
 
@@ -242,8 +241,7 @@ function renderTable(R) {
       el("td", {className: "pos"}, String(i + 1)),
       // The citations first, then the description on its own line.
       nameCell(e.display_name, [...e.citations.flatMap(([cite, url], j) =>
-        [j ? ", " : "", url ? el("a", {href: url}, cite) : cite]), e.citations.length ? el("br") : null, e.description], `kind-${e.enhancement_kind}`,
-        e.in_tropt_paper ? null : el("span", {className: "badge", title: "Added after the paper"}, "new")),
+        [j ? ", " : "", url ? el("a", {href: url}, cite) : cite]), e.citations.length ? el("br") : null, e.description], `kind-${e.enhancement_kind}`),
       rankCell(r, k),
       ...COLS.map(c => el("td", {className: `${c.key === state.metric ? "on" : ""} ${c.primary ? "primary" : ""}`},
         S[v][c.key] == null ? "—" : c.fmt(S[v][c.key]),

@@ -7,7 +7,6 @@ ENTRY = {
     "short_citation": "Ebrahimi et al., 2018",
     "paper_url": "https://arxiv.org/abs/1712.06751",
     "tropt_recipe": "hotflip__ebrahimi2018",
-    "in_tropt_paper": True,
 }
 
 

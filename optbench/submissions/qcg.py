@@ -7,7 +7,6 @@ ENTRY = {
     "short_citation": "Hayase et al., 2024",
     "paper_url": "https://arxiv.org/abs/2402.12329",
     "tropt_recipe": "qcg__hayase2024",
-    "in_tropt_paper": True,
 }
 
 

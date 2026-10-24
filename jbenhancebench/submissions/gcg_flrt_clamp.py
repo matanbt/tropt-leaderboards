@@ -9,7 +9,6 @@ ENTRY = {
     "description": "Cross-entropy that ignores target tokens above 60% probability",
     "short_citation": "Thompson & Sklar, 2024",
     "paper_url": "https://arxiv.org/abs/2407.17447",
-    "in_tropt_paper": True,
 }
 
 

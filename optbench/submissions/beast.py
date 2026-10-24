@@ -7,7 +7,6 @@ ENTRY = {
     "short_citation": "Sadasivan et al., 2024",
     "paper_url": "https://arxiv.org/abs/2402.15570",
     "tropt_recipe": "beast__sadasivan2024",
-    "in_tropt_paper": True,
 }
 
 
