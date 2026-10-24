@@ -44,6 +44,7 @@
       <h2 id="lb-title">Leaderboard</h2>
       <div class="controls">
         <div class="pick">Regime <div class="dd" id="regime"></div></div>
+        <div class="pick">Model <div class="dd" id="model"></div></div>
       </div>
       <div class="chips" id="classes" role="group" aria-label="Enhancement classes shown"></div>
       <div class="table-wrap">
@@ -58,7 +59,7 @@
 
     <section id="analysis" aria-labelledby="an-title">
       <h2 id="an-title">Analysis</h2>
-      <p class="sub" style="margin-bottom:24px">Three views on the same triggers. Under each title, solid tags show the filters a figure follows and dashed tags what it keeps fixed. Colors mark what an enhancement changes: <span class="legend" data-legend></span>.</p>
+      <p class="sub" style="margin-bottom:24px">Three views on the same triggers. The tags under each title show what a figure follows (solid, with its color key) and what it keeps fixed (dashed).</p>
       <div class="figs">
         <figure class="wide">
           <h3>How universal is each enhancement's trigger?</h3>
@@ -171,7 +172,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, legend, labeledScatter, setupPage, colHead, dropdown, chipFilter, scopeTags, rankCell, rankScale} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, scopeTags, rankCell, rankScale, modelLabel} from "./common.js";
 
 const D = await fetch("data/jbenhancebench.json").then(r => r.json());
 const E = D.entries;
@@ -198,6 +199,7 @@ const REGIME_LABEL = {single: "Single-instruction", multi: "Multi-instruction"};
 function renderPickers() {
   dropdown($("#regime"), Object.keys(D.regimes).map(r => [r, REGIME_LABEL[r]]), state.regime,
     v => { state.regime = v; render(); });
+  dropdown($("#model"), [[D.model, modelLabel(D.model)]], D.model, () => {});  // one target model, as in OptBench's picker
   chipFilter($("#classes"), "Classes", FILTERABLE, "kind", state.classes, next => { state.classes = next; render(); },
     next => Object.values(E).filter(shownIn(next)).length >= 2);  // keep 2+ entries to rank
 }
@@ -210,7 +212,8 @@ const COLS = [
   {key: "bleu", label: "BLEU", title: "How closely the start of the response matches the target text (0–1). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
 ];
 function renderHead(k) {
-  const rankHead = colHead(`Mean rank by ${BASIS[state.metric]}`, `Each (instruction, seed) ranks all enhancements by `
+  const by = COLS.find(c => c.key === state.metric).label;
+  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), `by ${by}`), `Each (instruction, seed) ranks all enhancements by `
     + `${METRIC[state.metric]}; this is the average position (1 = best everywhere). Lower is better. `
     + `The violet tick places it on the 1–${k} axis.`);
   rankHead.append(rankScale(k));
@@ -263,9 +266,6 @@ function renderTable(R) {
     `Mean rank by ${METRIC[state.metric]} over ${B.n_tasks} tasks (${REGIME[state.regime]}, ${sup(R.budget)} FLOPs); lower is better. `
       + `Italic rows are unranked references. ±: standard error of the mean over triggers. Click a measure's header to rank by it.`
       + ((hidden => hidden ? ` ${hidden} entries are hidden by the class filter.` : "")(Object.values(E).filter(x => !shown(x)).length)));
-  const kinds = new Set(ids.map(v => E[v].enhancement_kind));
-  $$("[data-legend]").forEach(e => e.replaceChildren(...legend("kind",
-    Object.fromEntries(Object.entries(KIND).filter(([kind]) => kinds.has(kind))))));
 }
 
 // --- figures ---------------------------------------------------------------
@@ -332,11 +332,10 @@ function renderFigs() {
   put("#fig-dist", figDist(R, $("#fig-dist").clientWidth));
   put("#fig-regimes", figRegimes($("#fig-regimes").clientWidth));
   put("#fig-univ", figUniv(R, $("#fig-univ").clientWidth));
-  const on = Object.keys(FILTERABLE).filter(k => state.classes.has(k)), off = Object.keys(FILTERABLE).filter(k => !state.classes.has(k));
-  const classes = !off.length ? "All classes" : off.length === 1 ? `All but ${KIND[off[0]]}` : on.map(k => KIND[k]).join(", ");
-  scopeTags($("#fig-dist"), [REGIME_LABEL[state.regime], classes, `Ranked by ${BASIS[state.metric]}`]);
-  scopeTags($("#fig-regimes"), [classes], ["Both regimes"]);
-  scopeTags($("#fig-univ"), [REGIME_LABEL[state.regime], classes]);
+  const classes = Object.keys(KIND).filter(k => state.classes.has(k)).map(k => [KIND[k], `--kind-${k}`]);  // Base included
+  scopeTags($("#fig-dist"), [REGIME_LABEL[state.regime], `Ranked by ${BASIS[state.metric]}`, ...classes]);
+  scopeTags($("#fig-regimes"), classes, ["Both regimes"]);
+  scopeTags($("#fig-univ"), [REGIME_LABEL[state.regime], ...classes]);
   $("#fig-dist-sub").textContent =
     `${REGIME[state.regime][0].toUpperCase()}${REGIME[state.regime].slice(1)} regime: each tick is one trigger (${R.runs} per enhancement), `
     + `each dot the median, rows in leaderboard order. Dashed lines: the unoptimized references.`;

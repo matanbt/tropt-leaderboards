@@ -59,7 +59,7 @@
 
     <section id="analysis" aria-labelledby="an-title">
       <h2 id="an-title">Analysis</h2>
-      <p class="sub" style="margin-bottom:24px">Three views on the same runs. Under each title, solid tags show the filters a figure follows and dashed tags what it keeps fixed. Colors mark the optimizer family: <span class="legend" data-legend></span>.</p>
+      <p class="sub" style="margin-bottom:24px">Three views on the same runs. The tags under each title show what a figure follows (solid, with its color key) and what it keeps fixed (dashed).</p>
       <div class="figs">
         <figure class="wide">
           <h3>Is the leader consistent across models?</h3>
@@ -166,7 +166,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, legend, labeledScatter, setupPage, colHead, dropdown, chipFilter, scopeTags, rankCell, rankScale} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, scopeTags, rankCell, rankScale, modelLabel} from "./common.js";
 
 const D = await fetch("data/optbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
@@ -178,7 +178,6 @@ const famKey = () => [...state.families].sort().join(",");
 // The board and averages for the current Model / Family filters.
 const view = (metric, budget) => D.boards[metric][budget][state.model][famKey()];
 const statsOf = budget => D.stats[budget][state.model];
-const modelLabel = m => m.replace(/-(Instruct|it)$/, "").replace(/^gemma/, "Gemma").replace(/(\d)b$/, "$1B");
 const famScale = () => colorScale("fam", Object.keys(FAM));
 
 // --- static bits ---------------------------------------------------------
@@ -189,7 +188,6 @@ const evalFlops = C.tasks * Number(FULL), e10 = Math.floor(Math.log10(evalFlops)
 $$("[data-eval-cost]").forEach(e => e.textContent = `${C.tasks} × ${sup(FULL)} = `
   + `${sup(`${+(evalFlops / 10 ** e10).toFixed(1)}e${e10}`)} FLOPs, about ${Math.round(evalFlops / H100_BF16 / 3600)} H100-hours`);
 $$("[data-models]").forEach(e => e.textContent = D.models.map(modelLabel).join(", "));
-$$("[data-legend]").forEach(e => e.replaceChildren(...legend("fam", FAM)));
 
 const sortBy = metric => {
   state.metric = metric;
@@ -215,7 +213,8 @@ const COLS = [
 ];
 
 function renderHead(k) {
-  const rankHead = colHead(`Mean rank by ${BASIS[state.metric]}`, `Every run ranks all optimizers by ${METRIC[state.metric]}; `
+  const by = COLS.find(c => c.key === state.metric).label;
+  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), `by ${by}`), `Every run ranks all optimizers by ${METRIC[state.metric]}; `
     + "this is the average position (1 = best in every run). Lower is better. The violet tick places it on the 1–"
     + `${k} axis; with all models shown, each lane's dot is one model's own mean rank.`);
   rankHead.append(rankScale(k));
@@ -342,7 +341,7 @@ function renderFigs() {
   put("#fig-budget", figBudget($("#fig-budget").clientWidth));
   put("#fig-asr", figAsr($("#fig-asr").clientWidth));
   const model = state.model === "all" ? "All models" : modelLabel(state.model);
-  const fams = state.families.size === Object.keys(FAM).length ? ["All families"] : [...state.families].map(f => FAM[f]);
+  const fams = Object.keys(FAM).filter(f => state.families.has(f)).map(f => [FAM[f], `--fam-${f}`]);
   scopeTags($("#fig-rank"), [`Ranked by ${BASIS[state.metric]}`, `${sup(state.budget)} FLOPs`, model, ...fams]);
   scopeTags($("#fig-budget"), [model, ...fams], ["All budgets", "Ranked by loss"]);
   scopeTags($("#fig-asr"), [model, ...fams], [`${sup(FULL)} FLOPs (Max)`]);

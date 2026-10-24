@@ -15,6 +15,7 @@ export const sup = b => {
 export const pct = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
 export const compact = n => n >= 1e3 ? (n / 1e3).toLocaleString("en", {maximumFractionDigits: 1}) + "K" : String(n);
 export const fmtP = p => p < 1e-300 ? "p < 10⁻³⁰⁰" : `p = ${p.toExponential(1)}`;
+export const modelLabel = m => m.replace(/-(Instruct|it)$/, "").replace(/^gemma/, "Gemma").replace(/(\d)b$/, "$1B");
 export const ranked = B => Object.keys(B.mean_rank).sort((a, b) => B.mean_rank[a] - B.mean_rank[b]);
 // A styled dropdown, rebuilt on every render. items: [[value, label (text or node), disabled?], ...]
 const CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -82,13 +83,20 @@ export function chipFilter(root, label, names, prefix, selected, onChange, allow
 }
 
 // Under a figure's title: solid tags for the filters it follows (their current values), dashed
-// tags for what it keeps fixed whatever the filters say.
+// tags for what it keeps fixed whatever the filters say. A follow item may be [text, colorVar]: its
+// tag gets that color's dot, so the tags double as the figure's color key.
 export function scopeTags(chart, follows, fixed = []) {
+  const tag = t => {
+    if (typeof t === "string") return t;
+    const d = el("i", {className: "dot"});
+    d.style.setProperty("--c", `var(${t[1]})`);
+    return [d, t[0]];
+  };
   const fig = chart.closest("figure");
   let row = fig.querySelector(".scope");
   if (!row) fig.querySelector("h3").after(row = el("div", {className: "scope"}));
   row.replaceChildren(
-    ...follows.map(t => el("span", {className: "stag", title: "Follows the filters above the table"}, t)),
+    ...follows.map(t => el("span", {className: "stag", title: "Follows the filters above the table"}, ...[tag(t)].flat())),
     ...fixed.map(t => el("span", {className: "stag fixed", title: "Fixed: the filters above the table do not change it"}, t)));
 }
 
@@ -137,8 +145,6 @@ export function colHead(label, tip, props = {}, sort = null) {
 export const base = w => ({width: w, style: {fontFamily: "inherit", fontSize: "12px", background: "transparent"}});
 // A categorical color scale whose colors are CSS variables `--<prefix>-<key>` (so they follow the theme).
 export const colorScale = (prefix, keys) => ({domain: keys, range: keys.map(k => css(`--${prefix}-${k}`))});
-export const legend = (prefix, names) => Object.entries(names).map(([k, name]) =>
-  el("span", {}, el("i", {className: `dot ${prefix}-${k}`}), name));
 
 // Greedy labels: earlier points pick first among right/left/above/below; a label that fits
 // nowhere is dropped and stays reachable through the tooltip and the table.
