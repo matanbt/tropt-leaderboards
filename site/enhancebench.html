@@ -328,11 +328,11 @@ function figUniv(R, w) {
 function renderFigs() {
   const R = D.regimes[state.regime];
   const measure = COLS.find(c => c.key === state.metric).label;
-  // The violet measure name goes on single-measure plots; the scatters compare two measures, so neither is singled out.
-  const put = (id, fig, accent = true) => $(id).replaceChildren(accent ? accentAxisLabel(fig, measure) : fig);
-  put("#fig-dist", figDist(R, $("#fig-dist").clientWidth));
+  // Only the main plot, which shows the ranking measure itself, names that measure in violet.
+  const put = (id, fig, accent = false) => $(id).replaceChildren(accent ? accentAxisLabel(fig, measure) : fig);
+  put("#fig-dist", figDist(R, $("#fig-dist").clientWidth), true);
   put("#fig-regimes", figRegimes($("#fig-regimes").clientWidth));
-  put("#fig-univ", figUniv(R, $("#fig-univ").clientWidth), false);
+  put("#fig-univ", figUniv(R, $("#fig-univ").clientWidth));
   const keys = Object.keys(KIND).filter(k => state.classes.has(k)).map(k => [KIND[k], `--kind-${k}`]);  // Base included
   ["#fig-dist", "#fig-regimes", "#fig-univ"].forEach(id => figKey($(id), keys));
   // Captions name the regime; the classes shown need no words, the color key above each plot lists them.
