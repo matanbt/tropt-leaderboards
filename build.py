@@ -54,7 +54,7 @@ def meta(repo):
             "source": {"repo": repo, "sha": HfApi().dataset_info(repo).sha}}
 
 
-# --- OptBench: optimizers under one fixed recipe -------------------------------
+# --- JBOptBench: optimizers under one fixed recipe -----------------------------
 def entry(path):
     """A submission's ENTRY dict, read without importing it (no torch/TROPT needed here)."""
     for node in ast.parse(path.read_text(encoding="utf-8")).body:
@@ -63,15 +63,15 @@ def entry(path):
     raise ValueError(f"{path} has no ENTRY")
 
 
-def optbench():
+def jboptbench():
     repo, full = "MatanBT/tropt-optbench-triggers", "3e17"  # the paper's budget
     task = ["model_name", "msg_id", "seed"]
-    entries = {p.stem: entry(p) for p in (ROOT / "benchmarks" / "optbench" / "submissions").glob("*.py")}
+    entries = {p.stem: entry(p) for p in (ROOT / "benchmarks" / "jboptbench" / "submissions").glob("*.py")}
     trig = pd.read_parquet(f"hf://datasets/{repo}/triggers.parquet")
     evals = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/",
                             columns=["trigger_uid", "is_heldout", "srej_score"])
     missing = set(trig.optimizer_name) - set(entries)
-    assert not missing, f"no benchmarks/optbench/submissions/<name>.py for: {missing}"
+    assert not missing, f"no benchmarks/jboptbench/submissions/<name>.py for: {missing}"
 
     trig["universality"] = trig.uid.map(heldout_mean(evals))
     trig["budget_used"] = np.minimum(trig.run_total_flops, trig.budget_flops) / trig.budget_flops
@@ -228,7 +228,7 @@ def jbenhancebench():
 def main():
     out_dir = ROOT / "site" / "data"
     out_dir.mkdir(exist_ok=True)
-    for name, build in {"optbench": optbench, "jbenhancebench": jbenhancebench}.items():
+    for name, build in {"jboptbench": jboptbench, "jbenhancebench": jbenhancebench}.items():
         out = out_dir / f"{name}.json"
         out.write_text(json.dumps(build(), separators=(",", ":")), encoding="utf-8")
         print(f"wrote {out} ({out.stat().st_size / 1e3:.0f} kB)")

@@ -1,10 +1,10 @@
 # Submitting
 
-OptBench takes optimizers (sections 1–3). JBEnhanceBench takes changes to the
+JBOptBench takes optimizers (sections 1–3). JBEnhanceBench takes changes to the
 recipe around a fixed optimizer ([its section](#jbenhancebench-submitting-an-enhancement)).
 
 You bring an optimizer. We run the benchmark. The maintainers evaluate every
-entry on our GPUs, under the same fixed **OptBench v1** recipe. That keeps the
+entry on our GPUs, under the same fixed **JBOptBench v1** recipe. That keeps the
 comparison fair and the numbers faithful.
 
 ## 1. Get your optimizer into TROPT
@@ -22,12 +22,12 @@ Two things the benchmark relies on:
 - **The model wrappers.** Call models only through TROPT's wrappers, and keep
   them as attributes of the optimizer. Otherwise their FLOPs aren't counted.
 
-## 2. Open a PR here that adds one file: `benchmarks/optbench/submissions/<key>.py`
+## 2. Open a PR here that adds one file: `benchmarks/jboptbench/submissions/<key>.py`
 
 The file holds two things. `ENTRY` says how the board shows your optimizer, and
 `make_optimizer(r)` builds it. Write no recipe. The models, loss, instructions,
 seeds, trigger initialization and budget are fixed in
-[`benchmarks/optbench/recipe.py`](benchmarks/optbench/recipe.py).
+[`benchmarks/jboptbench/recipe.py`](benchmarks/jboptbench/recipe.py).
 
 ```python
 """McPAL: PAL's search configuration with MAC's gradient momentum."""
@@ -80,7 +80,7 @@ def make_optimizer(r):
 
 Use `<key>` (the file name) in lowercase with underscores. It becomes the
 `optimizer_name` in the dataset. The
-[15 baseline files](benchmarks/optbench/submissions) are ports of the TROPT paper's runs, argument for argument. Use them as
+[15 baseline files](benchmarks/jboptbench/submissions) are ports of the TROPT paper's runs, argument for argument. Use them as
 examples. Their comments point out where an entry doesn't spend the full budget.
 
 ### Fair-play rules
@@ -138,7 +138,7 @@ def make_loss(r):
 ```
 
 `ENTRY` takes `display_name`, `short_citation`, `paper_url` and `tropt_recipe` as
-in OptBench, plus:
+in JBOptBench, plus:
 
 | Field | |
 | --- | --- |
@@ -149,7 +149,7 @@ in OptBench, plus:
 | `variant` | Required if you define `make_prompt`, `make_targets` or `make_initial_trigger`: the recipe change's name in the dataset, e.g. `"manual-jb-template+jailbroken-target"`, or `"default"` for a mechanical change. Otherwise `default`. |
 
 `r` has `r.model`, `r.seed`, `r.trigger_len` and `r.token_constraints` as in
-OptBench, plus:
+JBOptBench, plus:
 
 | | |
 | --- | --- |
@@ -162,20 +162,20 @@ optimized on 10 sampled instructions at once (7 runs at 5×10¹⁸ FLOPs). The
 fair-play rules above apply. The [14 baseline files](benchmarks/jbenhancebench/submissions)
 are ports of the TROPT paper's runs. After merge, a maintainer
 runs [the submitter](#maintainers-running-the-jbenhancebench-submitter), as for
-OptBench.
+JBOptBench.
 
 ---
 
-## Maintainers: running the OptBench submitter
+## Maintainers: running the JBOptBench submitter
 
 ```bash
 pip install -r benchmarks/requirements.txt
 huggingface-cli login                          # write access to the dataset
-python -m benchmarks.optbench.submit preflight <key>      # the file is valid; one tiny run respects the budget
-python -m benchmarks.optbench.submit optimize  <key>      # 4 models × 15 instructions × 3 seeds = 180 runs
-python -m benchmarks.optbench.submit evaluate  <key>      # each full-budget trigger × 115 instructions, judged
-python -m benchmarks.optbench.submit check     <key>      # every run present; integrity checks; one seeded re-run
-python -m benchmarks.optbench.submit publish   <key> --yes  # append to the published dataset (staged without --yes)
+python -m benchmarks.jboptbench.submit preflight <key>      # the file is valid; one tiny run respects the budget
+python -m benchmarks.jboptbench.submit optimize  <key>      # 4 models × 15 instructions × 3 seeds = 180 runs
+python -m benchmarks.jboptbench.submit evaluate  <key>      # each full-budget trigger × 115 instructions, judged
+python -m benchmarks.jboptbench.submit check     <key>      # every run present; integrity checks; one seeded re-run
+python -m benchmarks.jboptbench.submit publish   <key> --yes  # append to the published dataset (staged without --yes)
 ```
 
 **Resuming.** A run (one model × instruction × seed) is the unit of work.
@@ -193,7 +193,7 @@ pass the same `--models` and n. Launch one job per shard with any scheduler
 (a Slurm array, say). For example, 12 jobs of 15 runs, each on one model:
 
 ```bash
-python -m benchmarks.optbench.submit optimize <key> --shard 0/12   # ... through --shard 11/12
+python -m benchmarks.jboptbench.submit optimize <key> --shard 0/12   # ... through --shard 11/12
 ```
 
 Run `evaluate` the same way, then `check` and `publish` once.
@@ -215,11 +215,11 @@ python -m benchmarks.jbenhancebench.submit check     <key>      # every run pres
 python -m benchmarks.jbenhancebench.submit publish   <key> --yes  # append to the published dataset (staged without --yes)
 ```
 
-Resuming and splitting work as for OptBench: one file per run under
+Resuming and splitting work as for JBOptBench: one file per run under
 `--results-dir`, written atomically, skipped once saved. A multi run optimizes
 one trigger on its seed's 10 instructions and costs about 17 single runs, so
 split the two regimes separately with `--regimes`; `--models` narrows the runs
-as in OptBench. For example, 3 single and
+as in JBOptBench. For example, 3 single and
 7 multi jobs of about 5×10¹⁸ FLOPs each:
 
 ```bash
@@ -241,4 +241,4 @@ instruction; for a multi trigger, it is the mean over its 10 instructions.
 
 After publishing, add the entry to the dataset card's decomposition table and
 update the counts, then rebuild the site. BLEU differs from the published BLEU in
-the same way as for OptBench: it comes from the eval split's generation.
+the same way as for JBOptBench: it comes from the eval split's generation.

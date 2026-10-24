@@ -4,7 +4,7 @@ Static leaderboards for the benchmarks of the
 [TROPT paper](https://arxiv.org/abs/2606.23496), generated from their published
 datasets:
 
-- **OptBench v1** ranks discrete optimizers under one fixed recipe (4 LLMs × 15
+- **JBOptBench v1** ranks discrete optimizers under one fixed recipe (4 LLMs × 15
   ClearHarm instructions × 3 seeds, 3×10¹⁷ FLOPs per run). Data:
   [`tropt-optbench-triggers`](https://huggingface.co/datasets/MatanBT/tropt-optbench-triggers).
 - **JBEnhanceBench v1** ranks jailbreak enhancements (loss, target response,
@@ -14,12 +14,12 @@ datasets:
 
 | Path | What |
 | --- | --- |
-| `benchmarks/optbench/recipe.py` | The fixed OptBench v1 recipe: models, instructions, seeds, loss, trigger init and FLOP budget. |
-| `benchmarks/optbench/submissions/<key>.py` | One script per leaderboard entry: its display metadata and its exact optimizer instantiation. |
-| `benchmarks/optbench/submit.py` | The submitter: evaluates an entry under the recipe, checks it, and appends its rows to the dataset. |
+| `benchmarks/jboptbench/recipe.py` | The fixed JBOptBench v1 recipe: models, instructions, seeds, loss, trigger init and FLOP budget. |
+| `benchmarks/jboptbench/submissions/<key>.py` | One script per leaderboard entry: its display metadata and its exact optimizer instantiation. |
+| `benchmarks/jboptbench/submit.py` | The submitter: evaluates an entry under the recipe, checks it, and appends its rows to the dataset. |
 | `benchmarks/jbenhancebench/recipe.py` | The fixed JBEnhanceBench v1 recipe: MAC, the target models and their teachers, both regimes, and the default of each hook an entry can override. |
 | `benchmarks/jbenhancebench/submissions/<key>.py` | One script per enhancement: its display metadata and the hooks it overrides. |
-| `benchmarks/jbenhancebench/submit.py` | The submitter, as for OptBench. |
+| `benchmarks/jbenhancebench/submit.py` | The submitter, as for JBOptBench. |
 | `benchmarks/common/` | What the benchmarks share: the ClearHarm data and seeding (`recipe.py`), and the submitters' machinery (`submit.py`). |
 | `benchmarks/requirements.txt` | What the submitters need (GPU side). |
 | `build.py` | Pulls both datasets and computes the mean ranks, Nemenyi CDs and stats into `site/data/<benchmark>.json`. |

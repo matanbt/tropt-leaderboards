@@ -14,7 +14,7 @@
   <nav>
     <span class="brand"><a href="https://github.com/matanbt/TROPT">TROPT</a> <span>/ <a href="./">leaderboard</a></span></span>
     <div class="tabs">
-      <a href="./" aria-current="page">OptBench</a>
+      <a href="./" aria-current="page">JBOptBench</a>
       <a href="enhancebench.html">JBEnhanceBench</a>
     </div>
     <div class="links">
@@ -27,7 +27,7 @@
   </nav>
 
   <header class="hero">
-    <div class="eyebrow"><b>OptBench <span data-version></span></b><span>updated <span data-generated></span></span></div>
+    <div class="eyebrow"><b>JBOptBench <span data-version></span></b><span>updated <span data-generated></span></span></div>
     <h1>Compare discrete optimizers on jailbreaks</h1>
     <p class="sub">Discrete text-trigger optimizers ranked head-to-head at crafting LLM jailbreak suffixes, under one shared recipe and one fixed compute budget: only the search algorithm differs.</p>
   </header>
@@ -158,7 +158,7 @@
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
 import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc} from "./common.js";
 
-const D = await fetch("data/optbench.json").then(r => r.json());
+const D = await fetch("data/jboptbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
 const FAM = {"gradient-based": "Token search (w/ gradient)", "continuous-relaxation": "Continuous relaxation (w/ gradient)", "gradient-free": "Token search (w/o gradient)"};
 const METRIC = {loss: "loss", asr: "jailbreak self", universality: "jailbreak universality"};

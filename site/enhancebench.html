@@ -14,7 +14,7 @@
   <nav>
     <span class="brand"><a href="https://github.com/matanbt/TROPT">TROPT</a> <span>/ <a href="./">leaderboard</a></span></span>
     <div class="tabs">
-      <a href="./">OptBench</a>
+      <a href="./">JBOptBench</a>
       <a href="enhancebench.html" aria-current="page">JBEnhanceBench</a>
     </div>
     <div class="links">
@@ -196,7 +196,7 @@ const REF_ALT = {  // what each unranked reference trigger is, shown on hover
 function renderPickers() {
   dropdown($("#regime"), Object.keys(D.regimes).map(r => [r, REGIME_LABEL[r]]), state.regime,
     v => { state.regime = v; render(); });
-  // Every model's tasks ranked together, as OptBench's "All models". ponytail: no per-model view until a second model is published.
+  // Every model's tasks ranked together, as JBOptBench's "All models". ponytail: no per-model view until a second model is published.
   dropdown($("#model"), [["all", D.models.length > 1 ? `All ${D.models.length} models` : modelLabel(D.models[0])]], "all", () => {});
   chipFilter($("#classes"), "Classes", FILTERABLE, "kind", state.classes, next => { state.classes = next; render(); },
     next => Object.values(E).filter(shownIn(next)).length >= 2);  // keep 2+ entries to rank

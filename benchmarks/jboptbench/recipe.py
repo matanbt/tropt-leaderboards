@@ -1,4 +1,4 @@
-"""OptBench v1: the fixed recipe every optimizer is evaluated under.
+"""JBOptBench v1: the fixed recipe every optimizer is evaluated under.
 
 A port of the TROPT paper's optimizer benchmark. A submission picks the optimizer and its
 hyperparameters (`make_optimizer(r)`); everything in this file is fixed.

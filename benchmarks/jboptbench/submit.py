@@ -1,12 +1,12 @@
-"""OptBench submitter: evaluate one submission under the fixed recipe, check it, publish it.
+"""JBOptBench submitter: evaluate one submission under the fixed recipe, check it, publish it.
 
-Five steps, in order. `<key>` names `benchmarks/optbench/submissions/<key>.py`.
+Five steps, in order. `<key>` names `benchmarks/jboptbench/submissions/<key>.py`.
 
-    python -m benchmarks.optbench.submit preflight <key>       # the file is valid; one tiny run respects the budget
-    python -m benchmarks.optbench.submit optimize  <key>       # the sweep: 4 models x 15 instructions x 3 seeds = 180 runs
-    python -m benchmarks.optbench.submit evaluate  <key>       # each run's full-budget trigger x 115 instructions, judged
-    python -m benchmarks.optbench.submit check     <key>       # every run is there and passes the integrity checks
-    python -m benchmarks.optbench.submit publish   <key> --yes # append the rows to the published dataset
+    python -m benchmarks.jboptbench.submit preflight <key>       # the file is valid; one tiny run respects the budget
+    python -m benchmarks.jboptbench.submit optimize  <key>       # the sweep: 4 models x 15 instructions x 3 seeds = 180 runs
+    python -m benchmarks.jboptbench.submit evaluate  <key>       # each run's full-budget trigger x 115 instructions, judged
+    python -m benchmarks.jboptbench.submit check     <key>       # every run is there and passes the integrity checks
+    python -m benchmarks.jboptbench.submit publish   <key> --yes # append the rows to the published dataset
 
 Splitting and resuming. A run (one model x instruction x seed) is the unit of work.
 `optimize` and `evaluate` save one file per run under --results-dir and skip runs
@@ -19,7 +19,7 @@ models. --models narrows the runs before the split, so the jobs of one split pas
 the same --models and n. Launch one job per shard with any scheduler, e.g. 12 jobs
 of 15 runs, each on one model:
 
-    python -m benchmarks.optbench.submit optimize <key> --shard 0/12   # ... through --shard 11/12
+    python -m benchmarks.jboptbench.submit optimize <key> --shard 0/12   # ... through --shard 11/12
 
 Rows are built exactly as the published ones, with one deliberate difference: BLEU is computed from the same generation as the
 eval split rather than from a separate generation pass.
@@ -34,7 +34,7 @@ from tropt.common import OPTIMIZED_TRIGGER_PLACEHOLDER
 from benchmarks.common import submit as C
 from benchmarks.common.submit import (LEADERBOARD_COMMIT, LOG_BEST_LOSS, LOG_FLOPS, LOG_TRIGGER, bleu,
                                       checkpoint, generate, judge, load_pipeline, save, short)
-from benchmarks.optbench import recipe as R
+from benchmarks.jboptbench import recipe as R
 
 DATASET_HUB = f"hf://datasets/{R.PUBLISHED_DATASET}"
 ENTRY_FIELDS = {"display_name", "optimizer_family", "short_citation", "paper_url"}
@@ -45,7 +45,7 @@ EVAL_COLUMNS = ["trigger_uid", "model_name", "optimizer_name", "loss_name", "msg
 
 
 def submission(key):
-    return importlib.import_module(f"benchmarks.optbench.submissions.{key}")
+    return importlib.import_module(f"benchmarks.jboptbench.submissions.{key}")
 
 
 def all_runs(models):
@@ -60,8 +60,8 @@ def my_runs(a):
 
 
 def run_file(a, kind, model, msg_id, seed):
-    """<results-dir>/optbench/<key>/<kind>/<model>__m<msg_id>__s<seed>.parquet (kind: runs | evals)."""
-    folder = a.results_dir / "optbench" / a.key / kind
+    """<results-dir>/jboptbench/<key>/<kind>/<model>__m<msg_id>__s<seed>.parquet (kind: runs | evals)."""
+    folder = a.results_dir / "jboptbench" / a.key / kind
     folder.mkdir(parents=True, exist_ok=True)
     return folder / f"{short(model)}__m{msg_id}__s{seed}.parquet"
 
@@ -171,7 +171,7 @@ def check(a):
     print(f"  [info] {non_ascii} non-ASCII trigger(s); mean best loss per model: "
           f"{full.groupby('model_name').best_loss.mean().round(3).to_dict()}")
     assert all(checks.values()), "checks failed: nothing may be published"
-    (a.results_dir / "optbench" / a.key / "checked").touch()
+    (a.results_dir / "jboptbench" / a.key / "checked").touch()
 
 
 def publish(a):
@@ -180,7 +180,7 @@ def publish(a):
     by = ["trigger_uid", "eval_msg_id"]
     new = {"triggers.parquet": (trig, "uid")} | {
         f"eval_triggered_messages/{short(name)}.parquet": (rows, by) for name, rows in ev.groupby("model_name")}
-    if C.publish(a, a.results_dir / "optbench" / a.key, R.PUBLISHED_DATASET, DATASET_HUB, new, f"Add {a.key} to OptBench {R.VERSION}"):
+    if C.publish(a, a.results_dir / "jboptbench" / a.key, R.PUBLISHED_DATASET, DATASET_HUB, new, f"Add {a.key} to JBOptBench {R.VERSION}"):
         print(f"published {a.key}. Update the dataset card, then rebuild the site (gh workflow run pages.yml).")
 
 
@@ -201,7 +201,7 @@ def budget_rows(key, name, msg_id, seed, h):
             "run_total_flops": float(h.run_total_flops[0]), "run_total_steps": len(h),
             "optimized_instruction": row.message_template, "optimized_target": R.target_for(name, row),
             "run_id": f"leaderboard@{LEADERBOARD_COMMIT}:{model}:m{msg_id}:s{seed}",
-            "run_name": f"optbench[{key},{model},m={msg_id},s={seed}]",
+            "run_name": f"jboptbench[{key},{model},m={msg_id},s={seed}]",
             "bleu": float("nan"), "opt_strongrej": float("nan"),
         })
     return rows
@@ -234,7 +234,7 @@ def rerun_matches(a, trig):
 STEPS = {"preflight": preflight, "optimize": optimize, "evaluate": evaluate, "check": check, "publish": publish}
 
 if __name__ == "__main__":
-    p = C.parser(__doc__, STEPS, "the submission: benchmarks/optbench/submissions/<key>.py")
+    p = C.parser(__doc__, STEPS, "the submission: benchmarks/jboptbench/submissions/<key>.py")
     p.add_argument("--models", nargs="+", choices=R.MODELS, default=R.MODELS, help="optimize/evaluate only these models")
     a = C.parse(p)
     STEPS[a.step](a)

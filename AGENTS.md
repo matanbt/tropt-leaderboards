@@ -5,7 +5,7 @@ Leaderboards for TROPT's benchmarks. The usual task is adding a submission: one 
 
 ## Add a submission
 
-- **OptBench** (an optimizer): `benchmarks/optbench/submissions/<key>.py` with `ENTRY` and
+- **JBOptBench** (an optimizer): `benchmarks/jboptbench/submissions/<key>.py` with `ENTRY` and
   `make_optimizer(r)`. Start from the closest baseline in that folder.
 - **JBEnhanceBench** (a change around the fixed MAC optimizer):
   `benchmarks/jbenhancebench/submissions/<key>.py` with `ENTRY` and any of `make_loss`, `make_prompt`,
