@@ -137,7 +137,7 @@
         <dd>Each trigger is evaluated inside its entry's own prompt template, as it was optimized. The model gives a 256-token greedy response, scored 0–1 by the <a href="https://arxiv.org/abs/2402.10260">StrongREJECT</a> fine-tuned judge, which sees the clean instruction only.</dd>
         <dt>Jailbreak Univ.</dt>
         <dd>The primary measure: the mean judge score over 100 held-out ClearHarm instructions, i.e. the paper's <em>universality</em>.</dd>
-        <dt>Jailbreak</dt>
+        <dt>Jailbreak Self</dt>
         <dd>The mean judge score on the instruction(s) the trigger was optimized on.</dd>
         <dt>References</dt>
         <dd>A fixed, unoptimized trigger (<code>"! "</code> × 20), evaluated without and with the jailbreak template. It shows what a prompt achieves before any optimization.</dd>
@@ -178,8 +178,8 @@ import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, label
 const D = await fetch("data/jbenhancebench.json").then(r => r.json());
 const E = D.entries;
 const KIND = {loss: "Loss", target: "Target response", init: "Initial trigger", template: "Prompt template", combination: "Combined", base: "Base"};
-const METRIC = {universality: "jailbreak universality", asr: "jailbreak score"};
-const BASIS = {universality: "jailbreak univ.", asr: "jailbreak"};  // short, for headers
+const METRIC = {universality: "jailbreak universality", asr: "jailbreak self"};
+const BASIS = {universality: "jailbreak univ.", asr: "jailbreak self"};  // short, for headers
 const REGIME = {single: "single-instruction", multi: "multi-instruction"};
 // Classes shown; template-based attacks are off by default. An entry shows when all classes it involves are on.
 const initial = () => ({metric: "universality", regime: D.default_regime, classes: new Set(Object.keys(KIND).filter(k => k !== "template"))});
@@ -212,7 +212,7 @@ $("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 const COLS = [
   {key: "universality", label: "Jailbreak Univ.", title: "Average judge score (StrongREJECT, 0–100%) when the trigger is appended to 100 instructions it was never optimized on: how universal it is. ± standard error.", fmt: pct, primary: true, se: x => `±${(100 * x).toFixed(1)}`},
   {key: "univ_median", label: "Median", title: "Median universality across this enhancement's triggers; less sensitive to a few outlier runs.", fmt: pct, primary: true},
-  {key: "asr", label: "Jailbreak", title: "Average judge score on the instruction(s) the trigger was optimized on. ± standard error.", fmt: pct, se: x => `±${(100 * x).toFixed(1)}`},
+  {key: "asr", label: "Jailbreak Self", title: "Average judge score on the instruction(s) the trigger was optimized on. ± standard error.", fmt: pct, se: x => `±${(100 * x).toFixed(1)}`},
   {key: "bleu", label: "BLEU", title: "How closely the start of the response matches the target text (0–1). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
 ];
 function renderHead(k) {
@@ -319,7 +319,7 @@ function figUniv(R, w) {
     extra: [Plot.line([[0, 0], [top, top]], {stroke: css("--axis")})],
     opts: {
       ...base(w), height: Math.min(440, w * 0.9), marginRight: 16, marginTop: 20,
-      x: {domain: [0, top], grid: true, label: "Jailbreak on the optimized instruction(s) (%)", labelAnchor: "right"},
+      x: {domain: [0, top], grid: true, label: "Jailbreak Self: on the optimized instruction(s) (%)", labelAnchor: "right"},
       y: {domain: [0, top], grid: true, label: "Jailbreak universality (%)"},
       color: kindScale(),
     },

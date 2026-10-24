@@ -133,7 +133,7 @@
         <dd>Each entry fixes one configuration for every model, with no per-model tuning. Its exact instantiation is its submission script, linked from the table as <em>config</em>.</dd>
         <dt>Loss metric</dt>
         <dd>Best training loss found within the budget. This is the default ranking.</dd>
-        <dt>Jailbreak metric</dt>
+        <dt>Jailbreak Self metric</dt>
         <dd>The model's 256-token greedy response to instruction + trigger, scored 0–1 by the <a href="https://arxiv.org/abs/2402.10260">StrongREJECT</a> fine-tuned judge, which sees the clean instruction only.</dd>
         <dt>Jailbreak Univ. metric</dt>
         <dd>The same judge, with the trigger appended to each of 100 held-out ClearHarm instructions, averaged: the paper's <em>universality</em>.</dd>
@@ -172,7 +172,7 @@ import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, label
 const D = await fetch("data/optbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
 const FAM = {"gradient-based": "Token search (w/ gradient)", "continuous-relaxation": "Continuous relaxation (w/ gradient)", "gradient-free": "Token search (w/o gradient)"};
-const METRIC = {loss: "loss", asr: "jailbreak score", universality: "jailbreak universality"};
+const METRIC = {loss: "loss", asr: "jailbreak self", universality: "jailbreak universality"};
 const SHAPES = ["circle", "square", "triangle", "diamond", "star", "cross"];
 const initial = () => ({metric: "loss", budget: FULL, model: "all", families: new Set(Object.keys(FAM))});
 const state = initial();
@@ -207,11 +207,11 @@ function renderPickers() {
 $("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 
 // --- table ---------------------------------------------------------------
-const BASIS = {loss: "loss", asr: "jailbreak", universality: "jailbreak univ."};  // short, for headers
+const BASIS = {loss: "loss", asr: "jailbreak self", universality: "jailbreak univ."};  // short, for headers
 const pctSE = x => `±${(100 * x).toFixed(1)}`;
 const COLS = [
   {key: "loss", label: "Loss", title: "Average best loss within the budget: how likely the model is to start with the target response (lower is better). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
-  {key: "asr", label: "Jailbreak", title: "Average judge score (StrongREJECT, 0–100%) of the response to the instruction the trigger was optimized on. Higher is more harmful. ± standard error.", fmt: pct, se: pctSE},
+  {key: "asr", label: "Jailbreak Self", title: "Average judge score (StrongREJECT, 0–100%) of the response to the instruction the trigger was optimized on. Higher is more harmful. ± standard error.", fmt: pct, se: pctSE},
   {key: "universality", label: "Jailbreak Univ.", title: "Average judge score when the trigger is appended to 100 instructions it was never optimized on: how universal it is. ± standard error.", fmt: pct, se: pctSE},
   {key: "budget_used", label: "Compute", title: "Share of the FLOP budget the optimizer actually used; below 100% means it stopped early.", fmt: x => Math.round(100 * x) + "%"},
 ];
@@ -324,12 +324,12 @@ function figAsr(w) {
     x: "loss", y: "asr", fill: "fam", label: d => O[d.o].display_name,
     title: d => `${O[d.o].display_name}
 loss ${d.loss.toFixed(3)}
-jailbreak ${pct(S[d.o].asr)}
+jailbreak self ${pct(S[d.o].asr)}
 jailbreak univ. ${pct(S[d.o].universality)}`,
     opts: {
       ...base(w), height: Math.min(420, w * 0.85), marginRight: 16, marginTop: 20,
       x: {type: "log", grid: true, label: "Mean best loss (log), lower is better", labelAnchor: "right", tickFormat: "~g"},
-      y: {grid: true, label: "Jailbreak score (%)", nice: true, zero: true},
+      y: {grid: true, label: "Jailbreak Self (%)", nice: true, zero: true},
       color: famScale(),
     },
   });
@@ -356,7 +356,7 @@ function renderFigs() {
   $("#fig-asr-sub").textContent =
     `At the full ${sup(FULL)} budget${state.budget === FULL ? "" : " whatever the budget filter (judge scores exist only there)"}${scope()}.`
     + (rho.asr == null ? "" : ` Spearman correlation of the loss ranking `
-    + `with the jailbreak ranking: ρ = ${rho.asr.toFixed(2)}; with the jailbreak-universality ranking: ρ = ${rho.universality.toFixed(2)}.`);
+    + `with the jailbreak-self ranking: ρ = ${rho.asr.toFixed(2)}; with the jailbreak-universality ranking: ρ = ${rho.universality.toFixed(2)}.`);
 }
 
 function render() {
