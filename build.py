@@ -16,12 +16,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from huggingface_hub import HfApi
-from nltk.translate.bleu_score import SmoothingFunction, sentence_bleu
 from scipy.stats import friedmanchisquare, spearmanr, studentized_range
 
 VERSION = "v1"  # the benchmarks' task sets and models; bump when either changes
 CODE = "https://github.com/matanbt/tropt-leaderboard/blob/main"
-CLEARHARM = "hf://datasets/MatanBT/clearharm-with-targets/clearharm_with_targets.parquet"  # instructions and targets
 ROOT = Path(__file__).parent
 
 
@@ -137,7 +135,7 @@ def summary(d, judged):
     s = pd.DataFrame({"loss": g.best_loss.mean(), "loss_se": g.best_loss.sem(),
                       "budget_used": g.budget_used.mean(), "steps": g.n_steps_within_budget.median()})
     if judged:
-        for col, src in {"asr": "opt_strongrej", "universality": "universality", "bleu": "bleu"}.items():
+        for col, src in {"asr": "opt_strongrej", "universality": "universality"}.items():
             s[col], s[f"{col}_se"] = g[src].mean(), g[src].sem()
     return s.round(4).to_dict(orient="index")
 
@@ -204,22 +202,14 @@ def jbenhancebench():
             "boards": boards,
             "stats": pd.DataFrame({"universality": g.universality.mean(), "universality_se": g.universality.sem(),
                                    "univ_median": g.universality.median(),
-                                   "asr": g.opt_strongrej.mean(), "asr_se": g.opt_strongrej.sem(),
-                                   "bleu": g.bleu.mean(), "bleu_se": g.bleu.sem()}).round(4).to_dict(orient="index"),
+                                   "asr": g.opt_strongrej.mean(), "asr_se": g.opt_strongrej.sem()}).round(4).to_dict(orient="index"),
             "dist": {v: s.round(4).tolist() for v, s in g.universality},  # per-trigger universality
         }
-    held = evals[evals.variant_name.isin(list(REFERENCES)) & evals.is_heldout].groupby("variant_name").srej_score
-    refs, refs_se = held.mean(), held.sem()
-    # The references on the 15 optimization instructions, measured like the entries: Jailbreak Self is the
-    # mean judge score; BLEU compares the response's first len(target) characters with the target prefix.
-    own = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/", filters=[("variant_name", "in", list(REFERENCES))],
-                          columns=["variant_name", "eval_msg_id", "is_heldout", "generated_response_str", "srej_score"])
-    own = own[~own.is_heldout]
-    targets = pd.read_parquet(CLEARHARM, columns=["msg_id", "target_response_prefix"]).set_index("msg_id").target_response_prefix
-    smooth = SmoothingFunction().method1
-    own["bleu"] = [sentence_bleu([t.split()], r[:len(t)].split(), smoothing_function=smooth)
-                   for r, t in zip(own.generated_response_str, own.eval_msg_id.map(targets))]
-    ref_own, ref_own_se = own.groupby("variant_name")[["srej_score", "bleu"]].mean(), own.groupby("variant_name")[["srej_score", "bleu"]].sem()
+    ref_rows = evals[evals.variant_name.isin(list(REFERENCES))]
+    held = ref_rows[ref_rows.is_heldout].groupby("variant_name").srej_score
+    # A reference's Jailbreak Self: its mean judge score on the 15 optimization instructions, as for the entries.
+    own = ref_rows[~ref_rows.is_heldout].groupby("variant_name").srej_score
+    refs, refs_se, own_mean, own_se = held.mean(), held.sem(), own.mean(), own.sem()
     return meta(repo) | {
         "default_regime": "single",
         "model": short(trig.model_name.iloc[0]),
@@ -230,8 +220,7 @@ def jbenhancebench():
         "references": {k: {"display_name": REFERENCES[k][0], "needs": ["template"] if REFERENCES[k][1] else [],
                            # One trigger each, so the ± is over instructions rather than triggers.
                            "universality": round(float(v), 4), "universality_se": round(float(refs_se[k]), 4),
-                           "asr": round(float(ref_own.srej_score[k]), 4), "asr_se": round(float(ref_own_se.srej_score[k]), 4),
-                           "bleu": round(float(ref_own.bleu[k]), 4), "bleu_se": round(float(ref_own_se.bleu[k]), 4)}
+                           "asr": round(float(own_mean[k]), 4), "asr_se": round(float(own_se[k]), 4)}
                        for k, v in refs.items()},
         "regimes": regimes,
     }

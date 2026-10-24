@@ -129,8 +129,7 @@ tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover td { background: var(--wash); }
 th.l, td.l { text-align: left; }
 td.pos { color: var(--muted); width: 1%; }
-td.opt a { color: var(--ink); font-weight: 550; text-decoration: none; }
-td.opt a:hover { text-decoration: underline; }
+td.opt .name { color: var(--ink); font-weight: 550; }
 td.opt { white-space: normal; min-width: 240px; }  /* long descriptions wrap */
 td.opt .cite { display: block; font-size: 12px; color: var(--muted); max-width: 64ch; }
 td.opt .cite a { color: inherit; font-weight: 400; text-decoration: underline; text-decoration-color: var(--axis); }
@@ -223,7 +222,7 @@ nav .tabs a[aria-current="page"] { color: var(--brand); background: color-mix(in
 
 /* reference rows: evaluated, but not entries (unranked) */
 tr.ref td { color: var(--muted); font-style: italic; }
-tr.ref td.opt a { color: var(--muted); font-weight: 400; }
+tr.ref td.opt .name { color: var(--muted); font-weight: 400; }
 
 /* toggles */
 .switch { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2); cursor: pointer; }

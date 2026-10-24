@@ -148,11 +148,11 @@
       <p class="sub">If you use the leaderboard or its data, please cite TROPT.</p>
       <div class="cite-box">
         <button type="button" id="copy">Copy</button>
-<pre id="bibtex">@article{tropt2026,
-  title   = {TROPT: An Open Framework for Unifying and Advancing Discrete Text Optimization},
-  author  = {Ben-Tov, Matan and Sharif, Mahmood},
-  journal = {arXiv preprint arXiv:2606.23496},
-  year    = {2026},
+<pre id="bibtex">@inproceedings{bentov2026troptopenframeworkunifying,
+  title     = {{TROPT}: {A}n {O}pen {F}ramework for {U}nifying and {A}dvancing {D}iscrete {T}ext {O}ptimization},
+  author    = {Ben-Tov, Matan and Sharif, Mahmood},
+  booktitle = {NeurIPS E\&amp;D Track},
+  year      = {2026}
 }</pre>
       </div>
     </section>
@@ -209,7 +209,6 @@ $("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 const COLS = [
   {key: "universality", label: "Jailbreak Univ.", title: "Average judge score (StrongREJECT, 0–100%) when the trigger is appended to 100 instructions it was never optimized on: how universal it is. ± standard error.", fmt: pct, primary: true, se: x => `±${(100 * x).toFixed(1)}`},
   {key: "asr", label: "Jailbreak Self", title: "Average judge score on the instruction(s) the trigger was optimized on. ± standard error.", fmt: pct, se: x => `±${(100 * x).toFixed(1)}`},
-  {key: "bleu", label: "BLEU", title: "How closely the start of the response matches the target text (0–1). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
 ];
 function renderHead(k) {
   const by = COLS.find(c => c.key === state.metric).label;
@@ -227,11 +226,11 @@ function renderHead(k) {
   );
 }
 
-function nameCell(name, url, sub, dotClass, badge) {
+function nameCell(name, sub, dotClass, badge) {
   return el("td", {className: "l opt"},
     el("span", {className: "row"},
       el("i", {className: `dot ${dotClass}`}),
-      url ? el("a", {href: url}, name) : el("a", {}, name),
+      el("span", {className: "name"}, name),
       badge),
     el("span", {className: "cite"}, ...[sub].flat()));
 }
@@ -243,7 +242,7 @@ function renderTable(R) {
     const r = B.mean_rank[v], e = E[v];
     return el("tr", {},
       el("td", {className: "pos"}, String(i + 1)),
-      nameCell(e.display_name, e.paper_url, [e.description, ...e.citations.flatMap(([cite, url]) =>
+      nameCell(e.display_name, [e.description, ...e.citations.flatMap(([cite, url]) =>
         [" · ", url ? el("a", {href: url}, cite) : cite])], `kind-${e.enhancement_kind}`,
         e.in_tropt_paper ? null : el("span", {className: "badge", title: "Added after the paper"}, "new")),
       rankCell(r, k),
@@ -253,7 +252,7 @@ function renderTable(R) {
   });
   const refs = Object.values(D.references).filter(shown).map(ref => el("tr", {className: "ref"},
     el("td", {className: "pos"}, "—"),
-    nameCell(ref.display_name, null, "Reference: a fixed trigger, no optimization", "kind-base"),
+    nameCell(ref.display_name, "Reference: a fixed trigger, no optimization", "kind-base"),
     el("td", {}, "—"),
     ...COLS.map(c => el("td", {}, ref[c.key] == null ? "—" : c.fmt(ref[c.key]),
       c.se && ref[`${c.key}_se`] != null ? el("span", {className: "se"}, c.se(ref[`${c.key}_se`])) : null))));
@@ -329,10 +328,11 @@ function figUniv(R, w) {
 function renderFigs() {
   const R = D.regimes[state.regime];
   const measure = COLS.find(c => c.key === state.metric).label;
-  const put = (id, fig) => $(id).replaceChildren(accentAxisLabel(fig, measure));
+  // The violet measure name goes on single-measure plots; the scatters compare two measures, so neither is singled out.
+  const put = (id, fig, accent = true) => $(id).replaceChildren(accent ? accentAxisLabel(fig, measure) : fig);
   put("#fig-dist", figDist(R, $("#fig-dist").clientWidth));
   put("#fig-regimes", figRegimes($("#fig-regimes").clientWidth));
-  put("#fig-univ", figUniv(R, $("#fig-univ").clientWidth));
+  put("#fig-univ", figUniv(R, $("#fig-univ").clientWidth), false);
   const keys = Object.keys(KIND).filter(k => state.classes.has(k)).map(k => [KIND[k], `--kind-${k}`]);  // Base included
   ["#fig-dist", "#fig-regimes", "#fig-univ"].forEach(id => figKey($(id), keys));
   // Captions name the regime; the classes shown need no words, the color key above each plot lists them.
