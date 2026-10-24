@@ -166,7 +166,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, esc} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, esc, accentAxisLabel} from "./common.js";
 
 const D = await fetch("data/jbenhancebench.json").then(r => r.json());
 const E = D.entries;
@@ -328,25 +328,23 @@ function figUniv(R, w) {
 
 function renderFigs() {
   const R = D.regimes[state.regime];
-  const put = (id, fig) => $(id).replaceChildren(fig);
+  const measure = COLS.find(c => c.key === state.metric).label;
+  const put = (id, fig) => $(id).replaceChildren(accentAxisLabel(fig, measure));
   put("#fig-dist", figDist(R, $("#fig-dist").clientWidth));
   put("#fig-regimes", figRegimes($("#fig-regimes").clientWidth));
   put("#fig-univ", figUniv(R, $("#fig-univ").clientWidth));
   const keys = Object.keys(KIND).filter(k => state.classes.has(k)).map(k => [KIND[k], `--kind-${k}`]);  // Base included
   ["#fig-dist", "#fig-regimes", "#fig-univ"].forEach(id => figKey($(id), keys));
-  // Captions name the filters in effect: the regime, and the classes left out (Template, by default).
-  const off = Object.keys(FILTERABLE).filter(k => !state.classes.has(k)).map(k => KIND[k].toLowerCase());
-  const b = s => `<b>${esc(s)}</b>`;
-  const without = off.length ? `, without ${off.length > 1 ? `${off.slice(0, -1).map(b).join(", ")} and ${b(off.at(-1))}` : b(off[0])} entries` : "";
-  const regime = `${b(REGIME_LABEL[state.regime])} regime`;
+  // Captions name the regime; the classes shown need no words, the color key above each plot lists them.
+  const regime = `<b>${esc(REGIME_LABEL[state.regime])}</b> regime`;
   $("#fig-dist-sub").innerHTML =
-    `${regime}${without}: each tick is one trigger (${R.runs} per enhancement), each dot the mean ± standard error over triggers, `
+    `${regime}: each tick is one trigger (${R.runs} per enhancement), each dot the mean ± standard error over triggers, `
     + `rows sorted by mean universality. Dashed lines: the unoptimized references.`;
   $("#fig-regimes-sub").innerHTML =
     `Mean universality of triggers optimized on one instruction (○) vs. on ${D.regimes.multi.instructions_per_trigger} at once (●)`
-    + `${without}.`;  // compares both regimes by design, so the regime filter needs no mention
+    + ".";  // compares both regimes by design, so the regime filter needs no mention
   $("#fig-univ-sub").innerHTML =
-    `${regime}${without}. `
+    `${regime}. `
     + ((rho => rho == null ? "" : `Spearman correlation of the two rankings: ρ = ${rho.toFixed(2)}.`)(R.boards[field()].spearman_asr_universality));
 }
 

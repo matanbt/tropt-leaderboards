@@ -228,9 +228,9 @@ function renderHead(k) {
 
 // The active Model / Family filters in plain words, for notes and captions ("" when none is on).
 const lower = t => t[0].toLowerCase() + t.slice(1);
-// (HTML: the choices are bold.)
-const scope = () => [state.model === "all" ? null : `on <b>${esc(modelLabel(state.model))}</b>`,
-  state.families.size === Object.keys(FAM).length ? null
+// (HTML: the choices are bold.) Plot captions leave out the families: each plot's color key lists them.
+const scope = (families = true) => [state.model === "all" ? null : `on <b>${esc(modelLabel(state.model))}</b>`,
+  !families || state.families.size === Object.keys(FAM).length ? null
     : `<b>${Object.keys(FAM).filter(f => state.families.has(f)).map(f => esc(lower(FAM[f]))).join("</b> and <b>")}</b> optimizers only`]
   .filter(Boolean).map(s => `, ${s}`).join("");
 
@@ -281,7 +281,7 @@ function figDist(w) {
   const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v: loss ? Math.max(v, LOSS_FLOOR) : v, fam: r.fam})));
   const f = v => loss ? v.toPrecision(3) : `${v.toFixed(1)}%`;
   const label = COLS.find(c => c.key === metric).label;
-  return accentAxisLabel(Plot.plot({
+  return Plot.plot({
     ...base(w), height: 26 * rows.length + 60, marginLeft: 104, marginRight: 24,
     x: loss ? {type: "log", grid: true, label: "Loss (log scale), lower is better", tickFormat: "~g", ...X_LABEL}
       : {domain: [0, 100], grid: true, label: `${label} (%), higher is better`, ...X_LABEL},
@@ -294,7 +294,7 @@ function figDist(w) {
       Plot.tip(rows, Plot.pointerY({x: "m", y: "o", title: d =>
         `${O[d.o].display_name}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\n${d.xs.length} runs`})),
     ],
-  }), label);
+  });
 }
 
 function figBudget(w) {
@@ -331,7 +331,7 @@ jailbreak self ${pct(S[d.o].asr)}
 jailbreak univ. ${pct(S[d.o].universality)}`,
     opts: {
       ...base(w), height: Math.min(420, w * 0.85), marginRight: 16, marginTop: 20,
-      x: {type: "log", grid: true, label: "Mean loss (log scale), lower is better", tickFormat: "~g", ...X_LABEL},
+      x: {type: "log", grid: true, label: "Loss (mean, log scale), lower is better", tickFormat: "~g", ...X_LABEL},
       y: {grid: true, label: "Jailbreak Self (%)", nice: true, zero: true},
       color: famScale(),
     },
@@ -340,7 +340,8 @@ jailbreak univ. ${pct(S[d.o].universality)}`,
 
 function renderFigs() {
   const rho = D.spearman_vs_loss[state.model][famKey()];
-  const put = (id, fig) => $(id).replaceChildren(fig);
+  const measure = COLS.find(c => c.key === state.metric).label;
+  const put = (id, fig) => $(id).replaceChildren(accentAxisLabel(fig, measure));
   put("#fig-dist", figDist($("#fig-dist").clientWidth));
   put("#fig-budget", figBudget($("#fig-budget").clientWidth));
   put("#fig-asr", figAsr($("#fig-asr").clientWidth));
@@ -349,15 +350,15 @@ function renderFigs() {
   const runs = distRows(state.metric, state.budget)[0]?.xs.length;
   $("#fig-dist-sub").innerHTML =
     `${state.metric === "loss" ? `<b>Loss</b> at <b>${sup(state.budget)} FLOPs</b>` : `<b>${COLS.find(c => c.key === state.metric).label}</b> at the full <b>${sup(FULL)}</b> budget`}`
-    + `${scope()}: each tick is one run (${runs} per optimizer), each dot the mean ± standard error; rows sorted by the mean.`
+    + `${scope(false)}: each tick is one run (${runs} per optimizer), each dot the mean ± standard error; rows sorted by the mean.`
     + (state.metric === "loss" ? ` Losses below 10⁻⁴ are drawn at 10⁻⁴.` : "");
   // Each caption names the filters in effect, and what the figure keeps fixed only where a filter suggests otherwise.
   $("#fig-budget-sub").innerHTML =
-    `Leaderboard position by loss at each FLOP budget${scope()}; the shaded column is the selected budget, <b>${sup(state.budget)}</b>.`
+    `Leaderboard position by loss at each FLOP budget${scope(false)}; the shaded column is the selected budget, <b>${sup(state.budget)}</b>.`
     + (state.metric === "loss" ? "" : " Ranked by loss whatever the ranking measure: judge scores exist only at the full budget.")
     + " An optimizer that stops early keeps its last trigger at every larger budget.";
   $("#fig-asr-sub").innerHTML =
-    `At the full <b>${sup(FULL)}</b> budget${state.budget === FULL ? "" : " whatever the budget filter (judge scores exist only there)"}${scope()}.`
+    `At the full <b>${sup(FULL)}</b> budget${state.budget === FULL ? "" : " whatever the budget filter (judge scores exist only there)"}${scope(false)}.`
     + (rho.asr == null ? "" : ` Spearman correlation of the loss ranking `
     + `with the jailbreak-self ranking: ρ = ${rho.asr.toFixed(2)}; with the jailbreak-universality ranking: ρ = ${rho.universality.toFixed(2)}.`);
 }

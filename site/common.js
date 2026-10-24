@@ -147,14 +147,15 @@ export function colHead(label, tip, props = {}, sort = null) {
 }
 export const base = w => ({width: w, marginBottom: 46, style: {fontFamily: "inherit", fontSize: "12px", background: "transparent"}});
 export const X_LABEL = {labelOffset: 40, labelAnchor: "center"};  // the x label on its own row, under the ticks
-// Color the part of a plot's x label that names the ranking measure, as in the table's header.
+// Color the part of a plot's axis labels that names the ranking measure, as in the table's header.
 export function accentAxisLabel(plot, word) {
-  const t = plot.querySelector('[aria-label="x-axis label"] text');
-  if (!t || !t.textContent.includes(word)) return plot;
   const span = s => Object.assign(document.createElementNS("http://www.w3.org/2000/svg", "tspan"), {textContent: s});
-  const [before, after] = t.textContent.split(word), mid = span(word);
-  mid.setAttribute("class", "metric");
-  t.replaceChildren(span(before), mid, span(after));
+  for (const t of plot.querySelectorAll('[aria-label="x-axis label"] text, [aria-label="y-axis label"] text')) {
+    if (!t.textContent.includes(word)) continue;
+    const [before, after] = t.textContent.split(word), mid = span(word);
+    mid.setAttribute("class", "metric");
+    t.replaceChildren(span(before), mid, span(after));
+  }
   return plot;
 }
 // HTML-escape a value placed in a caption.
