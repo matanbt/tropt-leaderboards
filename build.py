@@ -35,14 +35,9 @@ def board(df, col, entity, task, higher_is_better=False, by=None):
         "cd": round(cd, 3),
         "friedman_p": friedmanchisquare(*wide.T.values).pvalue if k >= 3 else None,  # needs 3+ entries
         "mean_rank": ranks.mean().round(3).to_dict(),
-        # The middle half of the per-run ranks: their spread, which a standard error would hide.
-        "rank_iqr": {e: [round(ranks[e].quantile(q), 2) for q in (0.25, 0.75)] for e in ranks},
     }
     if by:
-        g = ranks.groupby(level=by)
-        out["per_model"] = g.mean().rename(index=short).round(2).to_dict()
-        q1, q3 = g.quantile(0.25).rename(index=short), g.quantile(0.75).rename(index=short)
-        out["per_model_iqr"] = {e: {m: [round(q1.at[m, e], 2), round(q3.at[m, e], 2)] for m in q1.index} for e in ranks}
+        out["per_model"] = ranks.groupby(level=by).mean().rename(index=short).round(2).to_dict()
     return out
 
 

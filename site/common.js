@@ -18,6 +18,9 @@ export const fmtP = p => p < 1e-300 ? "p < 10⁻³⁰⁰" : `p = ${p.toExponenti
 export const modelLabel = m => m.replace(/-(Instruct|it)$/, "").replace(/^gemma/, "Gemma").replace(/(\d)b$/, "$1B");
 // Two page states are equal (Sets compared by content): the Reset button shows only when they differ.
 export const sameState = (a, b) => [a, b].map(o => JSON.stringify(o, (k, v) => v instanceof Set ? [...v].sort() : v)).reduce((x, y) => x === y);
+// The significance of a board's mean ranks, for the note under its table.
+export const cdNote = (B, entries) => ` Nemenyi critical difference ${B.cd.toFixed(2)} (α = 0.05`
+  + `${B.friedman_p == null ? "" : `; Friedman ${fmtP(B.friedman_p)}`}): ${entries} closer than this in mean rank are not significantly different.`;
 export const ranked = B => Object.keys(B.mean_rank).sort((a, b) => B.mean_rank[a] - B.mean_rank[b]);
 // A styled dropdown, rebuilt on every render. items: [[value, label (text or node), disabled?], ...]
 const CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';

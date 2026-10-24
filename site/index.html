@@ -60,13 +60,8 @@
 
     <section id="analysis" aria-labelledby="an-title">
       <h2 id="an-title">Analysis</h2>
-      <p class="sub" style="margin-bottom:24px">Three views on the same runs. Each caption names the filters in effect.</p>
+      <p class="sub" style="margin-bottom:24px">Two views on the same runs. Each caption names the filters in effect.</p>
       <div class="figs">
-        <figure class="wide">
-          <h3>Is the leader consistent across models?</h3>
-          <p class="sub" id="fig-rank-sub"></p>
-          <div class="chart" id="fig-rank" role="img" aria-label="Mean rank per optimizer and per target model"></div>
-        </figure>
         <figure>
           <h3>Does the ranking hold across budgets?</h3>
           <p class="sub" id="fig-budget-sub"></p>
@@ -167,13 +162,12 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState} from "./common.js";
 
 const D = await fetch("data/optbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
 const FAM = {"gradient-based": "Token search (w/ gradient)", "continuous-relaxation": "Continuous relaxation (w/ gradient)", "gradient-free": "Token search (w/o gradient)"};
 const METRIC = {loss: "loss", asr: "jailbreak self", universality: "jailbreak universality"};
-const SHAPES = ["circle", "square", "triangle", "diamond", "star", "cross"];
 const initial = () => ({metric: "loss", budget: FULL, model: "all", families: new Set(Object.keys(FAM))});
 const state = initial();
 const famKey = () => [...state.families].sort().join(",");
@@ -262,42 +256,12 @@ function renderTable(B, S) {
   $("#note").replaceChildren(
     state.metric === "loss" ? "" : "Secondary view: loss is the primary measure. ",
     `Mean rank by ${METRIC[state.metric]} over ${B.n_tasks} tasks at ${sup(state.budget)} FLOPs${scope()}; lower is better. `
-      + `±: standard error of the mean over runs. Click a measure's header to rank by it.`
+      + `±: standard error of the mean over runs.` + cdNote(B, "optimizers") + " Click a measure's header to rank by it."
       + (B.per_model ? ` Rank axis: the violet tick is the mean; the dots are each model's own mean rank, top to bottom `
         + `${D.models.map(modelLabel).join(", ")}.` : ""));
 }
 
 // --- figures ---------------------------------------------------------------
-function figRank(B, w) {
-  const ids = ranked(B), best = B.mean_rank[ids[0]];
-  const models = B.per_model ? D.models : [];  // a single-model view has no per-model spread
-  // One lane per model, above and below the average (as in the table's rank cells); each bar spans
-  // the middle half of that model's per-run ranks.
-  const half = models.length / 2, lane = j => (j < half ? j - half : j - half + 1) * 5;
-  const per = ids.flatMap(o => models.map((m, j) => ({o, m, j, r: B.per_model[o][m], iqr: B.per_model_iqr[o][m]})));
-  const avg = ids.map(o => ({o, r: B.mean_rank[o], iqr: B.rank_iqr[o], fam: O[o].optimizer_family}));
-  const pm = (r, [q1, q3]) => `${r.toFixed(2)} (middle half ${+q1.toFixed(1)}–${+q3.toFixed(1)})`;
-  return Plot.plot({
-    ...base(w), height: (models.length ? 32 : 26) * ids.length + 70, marginLeft: 104, marginRight: 16,
-    x: {domain: [1, ids.length], grid: true, label: "Mean rank, lower is better", labelAnchor: "left"},
-    y: {domain: ids, tickFormat: o => O[o].display_name, label: null, tickSize: 0},
-    symbol: {domain: D.models, range: SHAPES, legend: models.length > 0, tickFormat: modelLabel},
-    color: famScale(),
-    marks: [
-      Plot.rect([{x1: best, x2: best + B.cd}], {x1: "x1", x2: "x2", fill: css("--accent"), fillOpacity: 0.08}),
-      ...models.flatMap((m, j) => [
-        Plot.ruleY(per.filter(d => d.j === j), {y: "o", x1: d => d.iqr[0], x2: d => d.iqr[1], dy: lane(j), stroke: css("--muted")}),
-        Plot.dot(per.filter(d => d.j === j), {x: "r", y: "o", symbol: "m", dy: lane(j), r: 3.5, stroke: css("--muted"), fill: css("--bg")}),
-      ]),
-      models.length ? null : Plot.ruleY(avg, {y: "o", x1: d => d.iqr[0], x2: d => d.iqr[1], stroke: css("--ink-2"), strokeWidth: 1.5}),
-      Plot.dot(avg, {x: "r", y: "o", fill: "fam", r: 5.5, stroke: css("--bg"), strokeWidth: 2}),
-      Plot.tip(avg, Plot.pointerY({x: "r", y: "o", title: d =>
-        [`${O[d.o].display_name} · mean rank ${pm(d.r, d.iqr)}`,
-         ...models.map(m => `${modelLabel(m)}: ${pm(B.per_model[d.o][m], B.per_model_iqr[d.o][m])}`)].join("\n")})),
-    ].filter(Boolean),
-  });
-}
-
 function figBudget(w) {
   const pos = D.budgets.flatMap(b => ranked(view("loss", b)).map((o, i) =>
     ({b, o, p: i + 1, r: view("loss", b).mean_rank[o], fam: O[o].optimizer_family})));
@@ -340,24 +304,17 @@ jailbreak univ. ${pct(S[d.o].universality)}`,
 }
 
 function renderFigs() {
-  const B = view(state.metric, state.budget), rho = D.spearman_vs_loss[state.model][famKey()];
+  const rho = D.spearman_vs_loss[state.model][famKey()];
   const put = (id, fig) => $(id).replaceChildren(fig);
-  put("#fig-rank", figRank(B, $("#fig-rank").clientWidth));
   put("#fig-budget", figBudget($("#fig-budget").clientWidth));
   put("#fig-asr", figAsr($("#fig-asr").clientWidth));
   const fams = Object.keys(FAM).filter(f => state.families.has(f)).map(f => [FAM[f], `--fam-${f}`]);
-  ["#fig-rank", "#fig-budget", "#fig-asr"].forEach(id => figKey($(id), fams));
+  ["#fig-budget", "#fig-asr"].forEach(id => figKey($(id), fams));
   // Each caption names the filters in effect, and what the figure keeps fixed only where a filter suggests otherwise.
   $("#fig-budget-sub").textContent =
     `Leaderboard position by loss at each FLOP budget${scope()}; the shaded column is the selected budget.`
     + (state.metric === "loss" ? "" : " Ranked by loss whatever the ranking measure: judge scores exist only at the full budget.")
     + " An optimizer that stops early keeps its last trigger at every larger budget.";
-  $("#fig-rank-sub").textContent =
-    `Mean rank by ${METRIC[state.metric]} at ${sup(state.budget)} FLOPs${scope()}: dots are the average`
-    + `${B.per_model ? ", shapes the individual models (top to bottom: " + D.models.map(modelLabel).join(", ") + ")" : ""}; `
-    + "bars span the middle half of the per-run ranks (25th–75th percentile). "
-    + `The shaded band spans one critical difference from the leader (Nemenyi CD = ${B.cd.toFixed(2)}, α = 0.05`
-    + `${B.friedman_p == null ? "" : `; Friedman ${fmtP(B.friedman_p)}`}): optimizers inside it are not significantly worse.`;
   $("#fig-asr-sub").textContent =
     `At the full ${sup(FULL)} budget${state.budget === FULL ? "" : " whatever the budget filter (judge scores exist only there)"}${scope()}.`
     + (rho.asr == null ? "" : ` Spearman correlation of the loss ranking `
