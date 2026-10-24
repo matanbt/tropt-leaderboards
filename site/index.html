@@ -304,7 +304,7 @@ function figBudget(w) {
   const k = Object.keys(view("loss", FULL).mean_rank).length;
   return Plot.plot({
     ...base(w), height: 24 * k + 50, marginLeft: 96, marginRight: 96, marginTop: 10,
-    x: {type: "point", domain: D.budgets, tickFormat: sup, label: null, padding: 0.1},
+    x: {type: "point", domain: D.budgets, tickFormat: sup, label: "Compute budget (FLOPs per run)", padding: 0.1, ...X_LABEL},
     y: {type: "point", domain: Array.from({length: k}, (_, i) => i + 1), axis: null},
     color: famScale(),
     marks: [
