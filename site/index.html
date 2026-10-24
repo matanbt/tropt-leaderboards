@@ -348,7 +348,7 @@ function renderFigs() {
   ["#fig-dist", "#fig-budget", "#fig-asr"].forEach(id => figKey($(id), fams));
   const runs = distRows(state.metric, state.budget)[0]?.xs.length;
   $("#fig-dist-sub").innerHTML =
-    `${state.metric === "loss" ? `<b>Loss</b> at <b>${sup(state.budget)} FLOPs</b>` : `<b>${COLS.find(c => c.key === state.metric).label}</b> at the full ${sup(FULL)} budget`}`
+    `${state.metric === "loss" ? `<b>Loss</b> at <b>${sup(state.budget)} FLOPs</b>` : `<b>${COLS.find(c => c.key === state.metric).label}</b> at the full <b>${sup(FULL)}</b> budget`}`
     + `${scope()}: each tick is one run (${runs} per optimizer), each dot the mean ± standard error; rows sorted by the mean.`
     + (state.metric === "loss" ? ` Losses below 10⁻⁴ are drawn at 10⁻⁴.` : "");
   // Each caption names the filters in effect, and what the figure keeps fixed only where a filter suggests otherwise.
@@ -357,7 +357,7 @@ function renderFigs() {
     + (state.metric === "loss" ? "" : " Ranked by loss whatever the ranking measure: judge scores exist only at the full budget.")
     + " An optimizer that stops early keeps its last trigger at every larger budget.";
   $("#fig-asr-sub").innerHTML =
-    `At the full ${sup(FULL)} budget${state.budget === FULL ? "" : " whatever the budget filter (judge scores exist only there)"}${scope()}.`
+    `At the full <b>${sup(FULL)}</b> budget${state.budget === FULL ? "" : " whatever the budget filter (judge scores exist only there)"}${scope()}.`
     + (rho.asr == null ? "" : ` Spearman correlation of the loss ranking `
     + `with the jailbreak-self ranking: ρ = ${rho.asr.toFixed(2)}; with the jailbreak-universality ranking: ρ = ${rho.universality.toFixed(2)}.`);
 }
