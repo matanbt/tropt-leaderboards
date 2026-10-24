@@ -5,7 +5,7 @@
   --accent: #7c3aed; --accent-on-ink: #c4b5fd; --brand: #5b21b6; --on-ink: #fcfcfb;  /* TROPT violet */
   --fam-gradient-based: #2a78d6; --fam-continuous-relaxation: #eb6834; --fam-gradient-free: #1baf7a;
   --kind-loss: #2a78d6; --kind-target: #e34948; --kind-init: #1baf7a; --kind-template: #eda100;
-  --kind-combination: #52514e; --kind-base: #b5b3ac;  /* combinations mix the kinds above: a neutral */
+  --kind-combination: #c44fb0; --kind-base: #b5b3ac;  /* magenta: passes the palette check with the four above and the accent */
   --plot-background: var(--bg);
 }
 :root[data-theme="dark"] {  /* light by default; dark via the nav toggle */
@@ -15,7 +15,7 @@
   --accent: #a78bfa; --accent-on-ink: #5b21b6; --brand: #c4b5fd; --on-ink: #1a1a19;
   --fam-gradient-based: #3987e5; --fam-continuous-relaxation: #d95926; --fam-gradient-free: #199e70;
   --kind-loss: #3987e5; --kind-target: #e34948; --kind-init: #199e70; --kind-template: #c98500;
-  --kind-combination: #c3c2b7; --kind-base: #6b6a66;
+  --kind-combination: #c44fb0; --kind-base: #6b6a66;
 }
 
 * { box-sizing: border-box; }
