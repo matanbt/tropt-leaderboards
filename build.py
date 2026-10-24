@@ -247,15 +247,18 @@ def emboptbench():
     budgets = sorted(fraction.index, key=fraction.get)
     metrics = {"loss": ("best_loss", False), "heldin": ("heldin", True), "heldout": ("heldout", True)}
 
+    # As jboptbench(), plus a trigger-length filter: "all" or one length, each with its own boards. The
+    # all-models boards carry no per_model: the page reads each model's mean ranks from that model's board.
     fam_sets = [c for n in range(1, family.nunique() + 1) for c in itertools.combinations(sorted(family.unique()), n)]
-    boards, stats = {m: {} for m in metrics}, {}
-    for b in budgets:
-        d = trig[trig.budget_label == b]
+    lens = {"all": trig} | {str(int(t)): trig[trig.trigger_len == t] for t in sorted(trig.trigger_len.unique())}
+    boards, stats = {m: {b: {} for b in budgets} for m in metrics}, {b: {} for b in budgets}
+    for (lk, ld), b in itertools.product(lens.items(), budgets):
+        d = ld[ld.budget_label == b]
         by_model = {"all": d} | {short(m): d[d.model_name == m] for m in sorted(d.model_name.unique())}
-        stats[b] = {mk: emb_summary(md) for mk, md in by_model.items()}
+        stats[b][lk] = {mk: emb_summary(md) for mk, md in by_model.items()}
         for metric, (col, higher) in metrics.items():
-            boards[metric][b] = {
-                mk: {fk: board(fd, col, "optimizer_name", task, higher, by="model_name" if mk == "all" else None)
+            boards[metric][b][lk] = {
+                mk: {fk: board(fd, col, "optimizer_name", task, higher)
                      for fk, fd in {",".join(fs): md[family[md.index].isin(fs)] for fs in fam_sets}.items()}
                 for mk, md in by_model.items()}
 
@@ -284,16 +287,19 @@ def emboptbench():
                    "corpus": [int(evals.n_corpus.min()), int(evals.n_corpus.max())]},
         "seeds": sorted(int(s) for s in trig.seed.unique()),
         "trigger_lens": sorted(int(t) for t in trig.trigger_len.unique()),
-        "spearman_vs_loss": {b: {mk: {fk: {m: rho(v, boards[m][b][mk][fk]) for m in ("heldin", "heldout")}
-                                      for fk, v in fams.items()}
-                                 for mk, fams in boards["loss"][b].items()} for b in budgets},
+        "spearman_vs_loss": {b: {lk: {mk: {fk: {m: rho(v, boards[m][b][lk][mk][fk]) for m in ("heldin", "heldout")}
+                                           for fk, v in fams.items()}
+                                      for mk, fams in by_model.items()}
+                                 for lk, by_model in boards["loss"][b].items()} for b in budgets},
         "optimizers": {k: {f: entries[k].get(f) for f in ("display_name", "optimizer_family", "short_citation",
                                                     "paper_url", "tropt_url")}
                        for k in sorted(trig.optimizer_name.unique())},
-        "boards": boards,  # [metric][budget][model or "all"]["fam,fam,..."]
-        "stats": stats,  # [budget][model or "all"][optimizer]
-        # Per-run values of each measure, [metric][budget][optimizer]; `run_models` names each position's model.
+        "boards": boards,  # [metric][budget][trigger length or "all"][model or "all"]["fam,fam,..."]
+        "stats": stats,  # [budget][trigger length or "all"][model or "all"][optimizer]
+        # Per-run values of each measure, [metric][budget][optimizer]; `run_models` and `run_lens` name each
+        # position's model and trigger length.
         "dist": {"run_models": [short(m) for m in run_index.get_level_values("model_name")],
+                 "run_lens": [int(t) for t in run_index.get_level_values("trigger_len")],
                  **{m: {b: per_run(trig[trig.budget_label == b], col)[0] for b in budgets}
                     for m, (col, _) in metrics.items()}},
     }

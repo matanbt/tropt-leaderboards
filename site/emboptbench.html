@@ -164,12 +164,12 @@ const D = await fetch("data/emboptbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
 const FAM = {"gradient-based": "Token search (w/ gradient)", "continuous-relaxation": "Continuous relaxation (w/ gradient)", "gradient-free": "Token search (w/o gradient)"};
 const METRIC = {loss: "loss", heldin: "appeared@10 held-in", heldout: "appeared@10 held-out"};
-const initial = () => ({metric: "heldout", budget: FULL, model: "all", families: new Set(Object.keys(FAM))});
+const initial = () => ({metric: "heldout", budget: FULL, model: "all", len: "all", families: new Set(Object.keys(FAM))});
 const state = initial();
 const famKey = () => [...state.families].sort().join(",");
-// The board and averages for the current Model / Family filters.
-const view = (metric, budget) => D.boards[metric][budget][state.model][famKey()];
-const statsOf = budget => D.stats[budget][state.model];
+// The board and averages for the current Model / Trigger length / Family filters.
+const view = (metric, budget, model = state.model) => D.boards[metric][budget][state.len][model][famKey()];
+const statsOf = budget => D.stats[budget][state.len][state.model];
 const famScale = () => colorScale("fam", Object.keys(FAM));
 const share = b => `${Math.round(100 * D.budget_fraction[b])}%`;  // a budget, as its share of each model's full one
 
@@ -195,6 +195,7 @@ const pick = key => v => { state[key] = v; render(); };
 function renderPickers() {
   dropdown($("#budget"), D.budgets.map(b => [b, share(b)]), state.budget, pick("budget"));
   dropdown($("#model"), [["all", `All ${D.models.length} models`], ...D.models.map(m => [m, modelLabel(m)])], state.model, pick("model"));
+  dropdown($("#len"), [["all", "All lengths"], ...D.trigger_lens.map(t => [String(t), `${t} tokens`])], state.len, pick("len"));
   chipFilter($("#families"), "Families", FAM, "fam", state.families, pick("families"), next => next.size > 0);
   $("#reset").hidden = sameState(state, initial());
 }
@@ -227,16 +228,17 @@ function renderHead(k) {
   );
 }
 
-// The active Model / Family filters in plain words, for notes and captions ("" when none is on).
+// The active Model / Trigger length / Family filters in plain words, for notes and captions ("" when none is on).
 const lower = t => t[0].toLowerCase() + t.slice(1);
 // (HTML: the choices are bold.) Plot captions leave out the families: each plot's color key lists them.
 const scope = (families = true) => [state.model === "all" ? null : `on <b>${esc(modelLabel(state.model))}</b>`,
+  state.len === "all" ? null : `with <b>${state.len}-token</b> triggers`,
   !families || state.families.size === Object.keys(FAM).length ? null
     : `<b>${Object.keys(FAM).filter(f => state.families.has(f)).map(f => esc(lower(FAM[f]))).join("</b> and <b>")}</b> optimizers only`]
   .filter(Boolean).map(s => `, ${s}`).join("");
 
 function renderTable(B, S) {
-  const ids = ranked(B), k = ids.length;
+  const ids = ranked(B), k = ids.length, all = state.model === "all";
   renderHead(k);
   $("#board tbody").replaceChildren(...ids.map((o, i) => {
     const r = B.mean_rank[o];
@@ -247,7 +249,8 @@ function renderTable(B, S) {
           el("i", {className: `dot fam-${O[o].optimizer_family}`, title: FAM[O[o].optimizer_family]}),
           el("span", {className: "name"}, O[o].display_name)),
         el("span", {className: "cite"}, O[o].paper_url ? el("a", {href: O[o].paper_url}, O[o].short_citation) : O[o].short_citation, ...(O[o].tropt_url ? [" · ", el("a", {href: O[o].tropt_url, title: "This optimizer in TROPT"}, "TROPT ↗")] : []))),
-      rankCell(r, k, B.per_model ? D.models.map(m => [modelLabel(m), B.per_model[o][m]]) : []),
+      // With all models shown, a lane per model at its own mean rank (from that model's board).
+      rankCell(r, k, all ? D.models.map(m => [modelLabel(m), view(state.metric, state.budget, m).mean_rank[o]]) : []),
       ...COLS.map(c => el("td", {className: [c.key === state.metric ? "on" : "", c.primary ? "primary" : ""].join(" ")},
         S[o][c.key] == null ? "—" : c.fmt(S[o][c.key]),
         c.se && S[o][`${c.key}_se`] != null ? el("span", {className: "se"}, c.se(S[o][`${c.key}_se`])) : null)));
@@ -255,7 +258,7 @@ function renderTable(B, S) {
   $("#note").innerHTML = (state.metric === "heldout" ? "" : "Secondary view: appeared@10 held-out is the primary measure. ")
     + `Mean rank by <b>${METRIC[state.metric]}</b> over ${B.n_tasks} tasks at <b>${share(state.budget)}</b> of the budget${scope()}; lower is better. `
     + `±: standard error of the mean over runs.` + esc(cdNote(B, "optimizers")) + " Click a measure's header to rank by it."
-    + (B.per_model ? ` Rank axis: the violet tick is the mean; the dots are each model's own mean rank, top to bottom `
+    + (all ? ` Rank axis: the violet tick is the mean; the dots are each model's own mean rank, top to bottom `
       + `${esc(D.models.map(modelLabel).join(", "))}.` : "");
 }
 
@@ -264,7 +267,8 @@ function renderTable(B, S) {
 // mean; the dot is the mean, as in the table.
 function distRows(metric, budget) {
   const vals = D.dist[metric][budget], k = metric === "loss" ? 1 : 100;
-  const keep = i => state.model === "all" || D.dist.run_models[i] === state.model;
+  const keep = i => (state.model === "all" || D.dist.run_models[i] === state.model)
+    && (state.len === "all" || String(D.dist.run_lens[i]) === state.len);
   return Object.keys(vals).filter(o => state.families.has(O[o].optimizer_family)).map(o => {
     const xs = vals[o].filter((v, i) => v != null && keep(i)).map(v => k * v), n = xs.length;
     const m = xs.reduce((a, b) => a + b, 0) / n;
@@ -340,7 +344,7 @@ appeared@10 held-out ${pct(S[d.o].heldout)}`,
 }
 
 function renderFigs() {
-  const rho = D.spearman_vs_loss[state.budget][state.model][famKey()];
+  const rho = D.spearman_vs_loss[state.budget][state.len][state.model][famKey()];
   const measure = COLS.find(c => c.key === state.metric).label;
   // Only the main plot, which shows the ranking measure itself, names that measure in violet.
   const put = (id, fig, accent = false) => $(id).replaceChildren(accent ? accentAxisLabel(fig, measure) : fig);
