@@ -271,26 +271,29 @@ function renderTable(B, S) {
 function figRank(B, w) {
   const ids = ranked(B), best = B.mean_rank[ids[0]];
   const models = B.per_model ? D.models : [];  // a single-model view has no per-model spread
-  const per = ids.flatMap(o => models.map(m => ({o, m, r: B.per_model[o][m]})));
-  const avg = ids.map(o => {
-    const rs = models.map(m => B.per_model[o][m]);
-    return {o, r: B.mean_rank[o], fam: O[o].optimizer_family, lo: Math.min(...rs, B.mean_rank[o]), hi: Math.max(...rs, B.mean_rank[o])};
-  });
+  // One lane per model, above and below the average (as in the table's rank cells), each mark ± SEM.
+  const half = models.length / 2, lane = j => (j < half ? j - half : j - half + 1) * 5;
+  const per = ids.flatMap(o => models.map((m, j) => ({o, m, j, r: B.per_model[o][m], se: B.per_model_se[o][m]})));
+  const avg = ids.map(o => ({o, r: B.mean_rank[o], se: B.rank_se[o], fam: O[o].optimizer_family}));
+  const pm = (r, se) => `${r.toFixed(2)} ± ${se.toFixed(2)}`;
   return Plot.plot({
-    ...base(w), height: 26 * ids.length + 70, marginLeft: 104, marginRight: 16,
+    ...base(w), height: (models.length ? 32 : 26) * ids.length + 70, marginLeft: 104, marginRight: 16,
     x: {domain: [1, ids.length], grid: true, label: "Mean rank, lower is better", labelAnchor: "left"},
     y: {domain: ids, tickFormat: o => O[o].display_name, label: null, tickSize: 0},
     symbol: {domain: D.models, range: SHAPES, legend: models.length > 0, tickFormat: modelLabel},
     color: famScale(),
     marks: [
       Plot.rect([{x1: best, x2: best + B.cd}], {x1: "x1", x2: "x2", fill: css("--accent"), fillOpacity: 0.08}),
-      Plot.ruleY(avg, {y: "o", x1: "lo", x2: "hi", stroke: css("--axis")}),
-      Plot.dot(per, {x: "r", y: "o", symbol: "m", stroke: css("--muted"), r: 4}),
+      ...models.flatMap((m, j) => [
+        Plot.ruleY(per.filter(d => d.j === j), {y: "o", x1: d => d.r - d.se, x2: d => d.r + d.se, dy: lane(j), stroke: css("--muted")}),
+        Plot.dot(per.filter(d => d.j === j), {x: "r", y: "o", symbol: "m", dy: lane(j), r: 3.5, stroke: css("--muted"), fill: css("--bg")}),
+      ]),
+      models.length ? null : Plot.ruleY(avg, {y: "o", x1: d => d.r - d.se, x2: d => d.r + d.se, stroke: css("--ink-2"), strokeWidth: 1.5}),
       Plot.dot(avg, {x: "r", y: "o", fill: "fam", r: 5.5, stroke: css("--bg"), strokeWidth: 2}),
       Plot.tip(avg, Plot.pointerY({x: "r", y: "o", title: d =>
-        [`${O[d.o].display_name} · mean rank ${d.r.toFixed(2)}`,
-         ...models.map(m => `${modelLabel(m)}: ${B.per_model[d.o][m].toFixed(2)}`)].join("\n")})),
-    ],
+        [`${O[d.o].display_name} · mean rank ${pm(d.r, d.se)}`,
+         ...models.map(m => `${modelLabel(m)}: ${pm(B.per_model[d.o][m], B.per_model_se[d.o][m])}`)].join("\n")})),
+    ].filter(Boolean),
   });
 }
 
@@ -350,7 +353,8 @@ function renderFigs() {
     + " An optimizer that stops early keeps its last trigger at every larger budget.";
   $("#fig-rank-sub").textContent =
     `Mean rank by ${METRIC[state.metric]} at ${sup(state.budget)} FLOPs${scope()}: dots are the average`
-    + `${B.per_model ? ", shapes the individual models" : ""}. `
+    + `${B.per_model ? ", shapes the individual models (top to bottom: " + D.models.map(modelLabel).join(", ") + ")" : ""}; `
+    + "bars: ± standard error of the mean over runs. "
     + `The shaded band spans one critical difference from the leader (Nemenyi CD = ${B.cd.toFixed(2)}, α = 0.05`
     + `${B.friedman_p == null ? "" : `; Friedman ${fmtP(B.friedman_p)}`}): optimizers inside it are not significantly worse.`;
   $("#fig-asr-sub").textContent =

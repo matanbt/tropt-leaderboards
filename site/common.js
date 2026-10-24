@@ -62,6 +62,11 @@ export function dropdown(root, items, value, onChange) {
   };
   root.replaceChildren(btn, menu);
 }
+// External links open in a new tab. One delegated handler covers the links the pages rebuild on every render.
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href]");
+  if (a && a.host !== location.host) Object.assign(a, {target: "_blank", rel: "noopener"});
+});
 document.addEventListener("click", e => {
   if (!e.target.closest(".dd")) $$(".dd-menu").forEach(m => { m.hidden = true; m.previousSibling?.setAttribute("aria-expanded", "false"); });
 });

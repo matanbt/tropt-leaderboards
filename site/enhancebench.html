@@ -272,7 +272,8 @@ function renderTable(R) {
 function figDist(R, w) {
   const ids = ranked(R.boards[field()][state.metric]);
   const ticks = ids.flatMap(v => R.dist[v].map(u => ({v, u: 100 * u, kind: E[v].enhancement_kind})));
-  const med = ids.map(v => ({v, u: 100 * R.stats[v].univ_median, mean: 100 * R.stats[v].universality, kind: E[v].enhancement_kind}));
+  const pts = ids.map(v => ({v, u: 100 * R.stats[v].universality, se: 100 * R.stats[v].universality_se,
+    med: 100 * R.stats[v].univ_median, kind: E[v].enhancement_kind}));
   const refs = Object.values(D.references).filter(shown).map(r => ({name: r.display_name, u: 100 * r.universality}));
   return Plot.plot({
     ...base(w), height: 26 * ids.length + 64, marginLeft: nameCol, marginRight: 24, marginTop: 34,
@@ -283,9 +284,10 @@ function figDist(R, w) {
       Plot.tickX(ticks, {x: "u", y: "v", stroke: "kind", strokeOpacity: 0.45}),
       Plot.ruleX(refs, {x: "u", stroke: css("--ink"), strokeWidth: 1.5, strokeDasharray: "5 3"}),
       Plot.text(refs, {x: "u", text: "name", frameAnchor: "top", dy: -22, fill: css("--ink-2"), fontWeight: 500}),
-      Plot.dot(med, {x: "u", y: "v", fill: "kind", r: 5, stroke: css("--bg"), strokeWidth: 2}),
-      Plot.tip(med, Plot.pointerY({x: "u", y: "v", title: d =>
-        `${E[d.v].display_name}\nmedian ${d.u.toFixed(1)}%\nmean ${d.mean.toFixed(1)}%\n${R.dist[d.v].length} triggers`})),
+      Plot.ruleY(pts, {y: "v", x1: d => d.u - d.se, x2: d => d.u + d.se, stroke: css("--ink"), strokeWidth: 1.5}),
+      Plot.dot(pts, {x: "u", y: "v", fill: "kind", r: 5, stroke: css("--bg"), strokeWidth: 2}),
+      Plot.tip(pts, Plot.pointerY({x: "u", y: "v", title: d =>
+        `${E[d.v].display_name}\nmean ${d.u.toFixed(1)}% ± ${d.se.toFixed(1)}\nmedian ${d.med.toFixed(1)}%\n${R.dist[d.v].length} triggers`})),
     ],
   });
 }
@@ -339,7 +341,7 @@ function renderFigs() {
   const without = off.length ? `, without ${off.length > 1 ? `${off.slice(0, -1).join(", ")} and ${off.at(-1)}` : off[0]} entries` : "";
   const regime = `${REGIME_LABEL[state.regime]} regime`;
   $("#fig-dist-sub").textContent =
-    `${regime}${without}: each tick is one trigger (${R.runs} per enhancement), each dot the median, `
+    `${regime}${without}: each tick is one trigger (${R.runs} per enhancement), each dot the mean ± standard error over triggers, `
     + `rows in leaderboard order by ${METRIC[state.metric]}. Dashed lines: the unoptimized references.`;
   $("#fig-regimes-sub").textContent =
     `Mean universality of triggers optimized on one instruction (○) vs. on ${D.regimes.multi.instructions_per_trigger} at once (●)`

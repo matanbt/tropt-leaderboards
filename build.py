@@ -35,9 +35,12 @@ def board(df, col, entity, task, higher_is_better=False, by=None):
         "cd": round(cd, 3),
         "friedman_p": friedmanchisquare(*wide.T.values).pvalue if k >= 3 else None,  # needs 3+ entries
         "mean_rank": ranks.mean().round(3).to_dict(),
+        "rank_se": ranks.sem().round(3).to_dict(),  # standard error of the mean rank over tasks
     }
     if by:
-        out["per_model"] = ranks.groupby(level=by).mean().rename(index=short).round(2).to_dict()
+        g = ranks.groupby(level=by)
+        out["per_model"] = g.mean().rename(index=short).round(2).to_dict()
+        out["per_model_se"] = g.sem().rename(index=short).round(2).to_dict()  # SD / sqrt(runs on that model), as in the paper
     return out
 
 
