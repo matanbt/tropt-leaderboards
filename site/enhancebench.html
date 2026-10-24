@@ -339,7 +339,7 @@ function renderFigs() {
   const regime = `<b>${esc(REGIME_LABEL[state.regime])}</b> regime`;
   $("#fig-dist-sub").innerHTML =
     `${regime}: each tick is one trigger (${R.runs} per enhancement), each dot the mean ± standard error over triggers, `
-    + `rows sorted by mean universality. Dashed lines: the unoptimized references.`;
+    + `rows sorted by mean universality.`;
   $("#fig-regimes-sub").innerHTML =
     `Mean universality of triggers optimized on one instruction (○) vs. on ${D.regimes.multi.instructions_per_trigger} at once (●)`
     + ".";  // compares both regimes by design, so the regime filter needs no mention
