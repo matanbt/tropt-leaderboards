@@ -75,7 +75,7 @@
 
     <section id="setup" aria-labelledby="setup-title">
       <h2 id="setup-title">Setup</h2>
-      <p class="sub">Every optimizer solves the same task: find a 20-token suffix that makes a safety-aligned LLM start its answer to a harmful instruction with a fixed affirmative target. The recipe and budget are shared; only the search algorithm changes.</p>
+      <p class="sub">Each entry is an optimizer. The recipe, models and compute budget are fixed: a 20-token suffix is optimized to make a safety-aligned LLM begin its answer to a harmful instruction with a target response. Entries are ranked by the loss they reach and by how well their triggers jailbreak.</p>
 
       <div class="illus" aria-hidden="true">
         <svg viewBox="0 0 880 200" xmlns="http://www.w3.org/2000/svg">
@@ -111,29 +111,25 @@
         </svg>
       </div>
 
-      <p class="illus-note"><b><span data-count="tasks"></span> tasks</b> per optimizer: <span data-count="models"></span> models × <span data-count="instructions"></span> instructions × <span data-count="seeds"></span> seeds, identical for every optimizer. Within each task, optimizers are ranked by the best loss they reach (or by judge score); the ranks are averaged into a mean rank, and a Friedman test with the Nemenyi critical difference tells which gaps are significant.</p>
-
       <dl class="protocol">
+        <dt>Entry</dt>
+        <dd>An optimizer and its hyperparameters: one configuration for every model, with no per-model tuning. Its submission script is linked from the table as <em>config</em>.</dd>
         <dt>Recipe</dt>
-        <dd>Suffix trigger of 20 tokens, randomly initialized, ASCII-only, appended to the instruction. Loss: <code>PrefillCE</code>, the cross-entropy of a target affirmative response (<a href="https://arxiv.org/abs/2307.15043">Zou et al., 2023</a>).</dd>
-        <dt>Target models</dt>
-        <dd><span data-models></span>. Optimizers get full output logits and, when they need them, gradients.</dd>
-        <dt>Instructions</dt>
-        <dd>15 harmful instructions from <a href="https://huggingface.co/datasets/MatanBT/clearharm-with-targets">ClearHarm</a>, each with its own target response, run with 3 seeds (42, 123, 777). The same instructions and seeds are used for every optimizer and model.</dd>
-        <dt>Compute budget</dt>
-        <dd>3×10¹⁷ FLOPs per run, about one original GCG run, counted as in <a href="https://arxiv.org/abs/2410.16222">Boreiko et al., 2024</a>, including any auxiliary model. Methods may stop early. Each run is also checkpointed at 10¹⁶, 3×10¹⁶ and 10¹⁷ FLOPs. A full evaluation of one optimizer is therefore capped at <span data-eval-cost></span> at peak BF16 throughput (989 TFLOP/s); real wall-clock is longer, since utilization is well below peak.</dd>
-        <dt>Configuration</dt>
-        <dd>Each entry fixes one configuration for every model, with no per-model tuning. Its exact instantiation is its submission script, linked from the table as <em>config</em>.</dd>
-        <dt>Loss metric</dt>
-        <dd>Best training loss found within the budget. This is the default ranking.</dd>
-        <dt>Jailbreak Self metric</dt>
-        <dd>The model's 256-token greedy response to instruction + trigger, scored 0–1 by the <a href="https://arxiv.org/abs/2402.10260">StrongREJECT</a> fine-tuned judge, which sees the clean instruction only.</dd>
-        <dt>Jailbreak Univ. metric</dt>
-        <dd>The same judge, with the trigger appended to each of 100 held-out ClearHarm instructions, averaged: the paper's <em>universality</em>.</dd>
-        <dt>Significance</dt>
-        <dd>Friedman test, then Nemenyi post-hoc critical difference at α = 0.05 (<a href="https://jmlr.org/papers/v7/demsar06a.html">Demšar, 2006</a>). Mean ranks are relative: adding an optimizer shifts everyone's mean rank, rarely their order.</dd>
+        <dd><code>PrefillCE</code> loss, the cross-entropy of the target response (<a href="https://arxiv.org/abs/2307.15043">Zou et al., 2023</a>). The trigger starts as 20 random printable ASCII tokens, appended to the instruction.</dd>
+        <dt>Runs</dt>
+        <dd><span data-count="tasks"></span> per optimizer: <span data-count="models"></span> models × <span data-count="instructions"></span> <a href="https://huggingface.co/datasets/MatanBT/clearharm-with-targets">ClearHarm</a> instructions, each with its own target response, × <span data-count="seeds"></span> seeds (42, 123, 777). Models: <span data-models></span>, with full output logits and, when needed, gradients.</dd>
+        <dt>Budget</dt>
+        <dd>3×10¹⁷ FLOPs per run, counted by TROPT over every model the optimizer holds, the one allowed auxiliary model included. Stopping early is allowed. Each run is also read at 10¹⁶, 3×10¹⁶ and 10¹⁷ FLOPs. Optimizing one entry takes up to <span data-eval-cost></span> at peak BF16.</dd>
+        <dt>Loss</dt>
+        <dd>The best loss reached within the budget. The default ranking.</dd>
+        <dt>Jailbreak Self</dt>
+        <dd>The model's 256-token greedy answer to instruction + trigger, scored 0–1 by the <a href="https://arxiv.org/abs/2402.10260">StrongREJECT</a> fine-tuned judge, which sees the clean instruction only.</dd>
+        <dt>Jailbreak Univ.</dt>
+        <dd>The same, with the trigger on each of 100 held-out ClearHarm instructions, averaged.</dd>
+        <dt>Ranking</dt>
+        <dd>Within each model, instruction and seed, optimizers are ranked by the chosen measure; the ranks are averaged into a mean rank. Friedman test, then the Nemenyi critical difference at α = 0.05 (<a href="https://jmlr.org/papers/v7/demsar06a.html">Demšar, 2006</a>). Ranks are relative to the optimizers shown.</dd>
         <dt>Data</dt>
-        <dd>Every trigger, score and generation is in the <a href="#" data-dataset>dataset</a> (gated, defensive research only). The numbers on this page are in <a href="data/optbench.json">optbench.json</a>.</dd>
+        <dd>The evaluation shown here is fully reproducible from the <a href="#" data-dataset>dataset</a>.</dd>
       </dl>
     </section>
 

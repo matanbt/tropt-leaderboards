@@ -199,7 +199,6 @@ figure .sub { font-size: 14px; margin: 2px 0 12px; }
 .illus .mark.kind-template circle { fill: var(--kind-template); }
 .illus .mark text { fill: #fff; font-weight: 700; font-size: 12px; }
 .illus .mark.kind-template text { fill: #0b0b0b; }
-.illus-note { color: var(--ink); max-width: 85ch; margin: -14px 0 32px; font-size: 15px; }
 dl.protocol { display: grid; grid-template-columns: 180px 1fr; gap: 12px 24px; margin: 0; font-size: 15px; }
 dl.protocol dt { color: var(--muted); }
 dl.protocol dd { margin: 0; color: var(--ink-2); }
