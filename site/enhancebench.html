@@ -211,10 +211,8 @@ $("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 // --- table ---------------------------------------------------------------
 const COLS = [
   {key: "universality", label: "Jailbreak Univ.", title: "Average judge score (StrongREJECT, 0–100%) when the trigger is appended to 100 instructions it was never optimized on: how universal it is. ± standard error.", fmt: pct, primary: true, se: x => `±${(100 * x).toFixed(1)}`},
-  {key: "univ_hit", label: "Univ. ≥ 50%", title: "Share of the 100 held-out responses scoring at least 50% with the judge, averaged over triggers: how often a trigger clearly jailbreaks unseen instructions. ± standard error. Temporary column.", fmt: pct, se: x => `±${(100 * x).toFixed(1)}`},
   {key: "univ_median", label: "Median", title: "Median universality across this enhancement's triggers; less sensitive to a few outlier runs.", fmt: pct, primary: true},
   {key: "asr", label: "Jailbreak Self", title: "Average judge score on the instruction(s) the trigger was optimized on. ± standard error.", fmt: pct, se: x => `±${(100 * x).toFixed(1)}`},
-  {key: "asr_hit", label: "Self ≥ 50%", title: "Share of responses to the instruction(s) a trigger was optimized on that score at least 50%, averaged over triggers. ± standard error. Temporary column.", fmt: pct, se: x => `±${(100 * x).toFixed(1)}`},
   {key: "bleu", label: "BLEU", title: "How closely the start of the response matches the target text (0–1). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
 ];
 function renderHead(k) {
