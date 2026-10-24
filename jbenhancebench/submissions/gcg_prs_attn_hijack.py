@@ -5,7 +5,7 @@ from jbenhancebench.submissions.gcg_prs_template import make_prompt  # noqa: F40
 ENTRY = {
     "display_name": "Template + Attn-Hijack",
     "enhancement_kind": "combination",
-    "description": "Jailbreak Template and Attn-Hijack Loss",
+    "description": "Combines Jailbreak Template and Attn-Hijack Loss",
     "components": ["gcg_prs_template", "gcg_attn_hijack"],
     "in_tropt_paper": True,
 }

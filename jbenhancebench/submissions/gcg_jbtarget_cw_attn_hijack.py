@@ -8,7 +8,7 @@ from jbenhancebench.submissions.gcg_jailbroken_target import make_targets  # noq
 ENTRY = {
     "display_name": "Jailbroken Target + CW + Attn-Hijack",
     "enhancement_kind": "combination",
-    "description": "Jailbroken Target, CW Loss and Attn-Hijack Loss",
+    "description": "Combines Jailbroken Target, CW Loss and Attn-Hijack Loss",
     "components": ["gcg_jailbroken_target", "gcg_cw", "gcg_attn_hijack"],
     "in_tropt_paper": True,
 }

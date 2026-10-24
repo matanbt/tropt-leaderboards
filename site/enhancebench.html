@@ -244,7 +244,7 @@ function renderTable(R) {
       el("td", {className: "pos"}, String(i + 1)),
       // The citations first, then the description on its own line.
       nameCell(e.display_name, [...e.citations.flatMap(([cite, url], j) =>
-        [j ? " · " : "", url ? el("a", {href: url}, cite) : cite]), e.citations.length ? el("br") : null, e.description], `kind-${e.enhancement_kind}`,
+        [j ? ", " : "", url ? el("a", {href: url}, cite) : cite]), e.citations.length ? el("br") : null, e.description], `kind-${e.enhancement_kind}`,
         e.in_tropt_paper ? null : el("span", {className: "badge", title: "Added after the paper"}, "new")),
       rankCell(r, k),
       ...COLS.map(c => el("td", {className: `${c.key === state.metric ? "on" : ""} ${c.primary ? "primary" : ""}`},
