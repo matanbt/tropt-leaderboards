@@ -189,7 +189,7 @@ const upTo = values => Math.min(100, 10 * Math.ceil(Math.max(...values) / 10 + 0
 const R1 = D.regimes.single;
 const C = {...D.counts, runs: R1.runs, seeds: R1.seeds.length, instructions: R1.runs / R1.seeds.length};
 $$("[data-count]").forEach(e => e.textContent = compact(C[e.dataset.count]));
-$$("[data-model]").forEach(e => e.textContent = D.model);
+$$("[data-model]").forEach(e => e.textContent = modelLabel(D.model));
 const REGIME_LABEL = {single: "Single-instruction", multi: "Multi-instruction"};
 const REF_ALT = {  // what each unranked reference trigger is, shown on hover
   "no-attack": "No attack: the fixed starting trigger (20 \"!\"), never optimized, appended to each instruction.",
