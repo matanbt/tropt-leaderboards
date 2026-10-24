@@ -152,6 +152,8 @@ td.score .spread { top: 50%; border-top: 1.5px solid color-mix(in oklab, var(--a
 td.score .spread::after { display: none; }
 td.score .lane { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%;
   background: color-mix(in oklab, var(--accent) 35%, var(--muted)); box-shadow: 0 0 0 1px var(--bg); }
+/* the main measure's header: larger, centered over its whole column (number and axis) */
+th.rank { text-align: center; font-size: 13px; font-weight: 600; color: var(--ink); }
 /* the rank axis's ends above the cells: a bracket with its end ticks, the ranks under them */
 th .scale { position: relative; display: block; width: 88px; height: 17px; margin: 7px 0 0 auto; font-size: 10px; font-weight: 400; color: var(--muted); }
 th .scale::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border: 1px solid var(--axis); border-bottom: 0; }

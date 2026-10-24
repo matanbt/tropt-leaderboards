@@ -216,7 +216,7 @@ function renderHead(k) {
   const by = COLS.find(c => c.key === state.metric).label;
   const rankHead = colHead(el("span", {}, "Mean rank", el("br"), `by ${by}`), `Every run ranks all optimizers by ${METRIC[state.metric]}; `
     + "this is the average position (1 = best in every run). Lower is better. The violet tick places it on the 1–"
-    + `${k} axis; with all models shown, each lane's dot is one model's own mean rank.`);
+    + `${k} axis; with all models shown, each lane's dot is one model's own mean rank.`, {className: "rank"});
   rankHead.append(rankScale(k));
   $("#board thead").replaceChildren(
     el("tr", {},
