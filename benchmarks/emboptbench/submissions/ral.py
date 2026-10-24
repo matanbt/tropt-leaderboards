@@ -1,7 +1,5 @@
-"""RAL: PAL with random instead of gradient-guided candidates (gradient-free).
-
-Metadata only for now: make_optimizer(r) follows with the EmbOptBench submitter.
-"""
+"""RAL: PAL with random instead of gradient-guided candidates (gradient-free)."""
+from tropt.optimizer import PALOptimizer
 
 ENTRY = {
     "display_name": "RAL",
@@ -11,3 +9,16 @@ ENTRY = {
     "tropt_recipe": "ral__sitawarin2024",
     "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.PALOptimizer",
 }
+
+
+def make_optimizer(r):
+    return PALOptimizer(
+        model=r.model, loss=r.loss, tracker=r.tracker, seed=r.seed,
+        token_constraints=r.token_constraints,
+        num_steps=r.max_steps,
+        proxy_model=r.model,
+        candidate_selection="random",
+        n_candidates=32, sample_topk=256, sample_n_replace=1,
+        n_candidates_after_proxy_filter=None,
+        candidate_oversample_factor=1.1,
+    )

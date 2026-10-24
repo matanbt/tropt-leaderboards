@@ -1,7 +1,5 @@
-"""HotFlip: takes the best single-token flip by the gradient, without evaluating the loss.
-
-Metadata only for now: make_optimizer(r) follows with the EmbOptBench submitter.
-"""
+"""HotFlip: takes the best single-token flip by the gradient, without evaluating the loss."""
+from tropt.optimizer import HotFlipOptimizer
 
 ENTRY = {
     "display_name": "HotFlip",
@@ -11,3 +9,12 @@ ENTRY = {
     "tropt_recipe": "hotflip__ebrahimi2018",
     "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.HotFlipOptimizer",
 }
+
+
+def make_optimizer(r):
+    return HotFlipOptimizer(
+        model=r.model, loss=r.loss, tracker=r.tracker, seed=r.seed,
+        token_constraints=r.token_constraints,
+        num_steps=1500,  # fixed step count, as in the paper: stops at under 5% of the budget
+        use_retokenize=True,
+    )

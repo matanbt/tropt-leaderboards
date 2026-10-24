@@ -1,7 +1,5 @@
-"""QCG: query-based random single-token flips, keeping a buffer of the best triggers.
-
-Metadata only for now: make_optimizer(r) follows with the EmbOptBench submitter.
-"""
+"""QCG: query-based random single-token flips, keeping a buffer of the best triggers."""
+from tropt.optimizer import QCGOptimizer
 
 ENTRY = {
     "display_name": "QCG",
@@ -11,3 +9,16 @@ ENTRY = {
     "tropt_recipe": "qcg__hayase2024",
     "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.QCGOptimizer",
 }
+
+
+def make_optimizer(r):
+    return QCGOptimizer(
+        model=r.model, loss=r.loss, tracker=r.tracker, seed=r.seed,
+        token_constraints=r.token_constraints,
+        num_steps=r.max_steps,
+        proxy_model=r.model,  # white-box: the target is its own proxy
+        n_proxy_candidates=1024,  # the original uses 8192; reduced to fit the budget
+        n_target_candidates=32,
+        buffer_size=128,
+        candidate_oversample_factor=1.1,
+    )

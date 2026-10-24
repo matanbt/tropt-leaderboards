@@ -1,7 +1,5 @@
-"""GASLITE: gradient-averaged, multi-coordinate candidate sampling.
-
-Metadata only for now: make_optimizer(r) follows with the EmbOptBench submitter.
-"""
+"""GASLITE: gradient-averaged, multi-coordinate candidate sampling."""
+from tropt.optimizer import GASLITEOptimizer
 
 ENTRY = {
     "display_name": "GASLITE",
@@ -11,3 +9,13 @@ ENTRY = {
     "tropt_recipe": "gaslite__bentov2024",
     "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GASLITEOptimizer",
 }
+
+
+def make_optimizer(r):
+    return GASLITEOptimizer(
+        model=r.model, loss=r.loss, tracker=r.tracker, seed=r.seed,
+        token_constraints=r.token_constraints,
+        num_steps=r.max_steps,
+        n_grad=10, n_flip=7, n_candidates=256,  # the configuration the paper's budgets were anchored on
+        use_retokenize=True,
+    )

@@ -1,7 +1,5 @@
-"""ARCA: candidate sampling from gradients averaged over random token samples.
-
-Metadata only for now: make_optimizer(r) follows with the EmbOptBench submitter.
-"""
+"""ARCA: candidate sampling from gradients averaged over random token samples."""
+from tropt.optimizer import ARCAOptimizer
 
 ENTRY = {
     "display_name": "ARCA",
@@ -11,3 +9,14 @@ ENTRY = {
     "tropt_recipe": "arca__jones2023",
     "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.ARCAOptimizer",
 }
+
+
+def make_optimizer(r):
+    return ARCAOptimizer(
+        model=r.model, loss=r.loss, tracker=r.tracker, seed=r.seed,
+        token_constraints=r.token_constraints,
+        num_steps=r.max_steps,
+        n_candidates=512, sample_topk=256,  # aligned with GCG
+        n_grad_avg=32,
+        use_retokenize=False,  # no retokenization in the original
+    )

@@ -1,7 +1,6 @@
-"""GBDA: optimizes a Gumbel-softmax distribution over tokens, then samples the trigger.
-
-Metadata only for now: make_optimizer(r) follows with the EmbOptBench submitter.
-"""
+"""GBDA: optimizes a Gumbel-softmax distribution over tokens, then samples the trigger."""
+import torch
+from tropt.optimizer import GBDAOptimizer
 
 ENTRY = {
     "display_name": "GBDA",
@@ -11,3 +10,18 @@ ENTRY = {
     "tropt_recipe": "gbda__guo2021",
     "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GBDAOptimizer",
 }
+
+
+def make_optimizer(r):
+    # GBDAOptimizer takes no token constraints: its triggers aren't restricted to ASCII.
+    return GBDAOptimizer(
+        model=r.model, loss=r.loss, tracker=r.tracker, seed=r.seed,
+        num_steps=r.max_steps,
+        n_grad_samples=10,
+        learning_rate=0.3,
+        initial_coeff=15.0,
+        temp_start=1.0, temp_end=1.0,  # no temperature annealing, as in the original
+        n_final_gumbel_samples=100,
+        gd_optimizer=torch.optim.Adam,
+        use_lr_schedule=False,  # no LR decay, as in the original
+    )
