@@ -226,14 +226,24 @@ def jbenhancebench():
 
 
 # --- EmbOptBench: optimizers under one fixed corpus-poisoning recipe ------------
+# The standard: 30-token triggers, each model's budget 60% of the dataset's. Its checkpoints at 20, 30, 42
+# and 60% of the dataset's budget are 33, 50, 70 and 100% of the standard's.
+EMB_TRIGGER_LEN, EMB_BUDGET_SCALE = 30, 0.6
+EMB_BUDGETS = {"20pct": "33pct", "30pct": "50pct", "42pct": "70pct", "60pct": "full"}
+
+
 def emboptbench():
     """As jboptbench(), against embedding models: every measure exists at every share of the budget."""
     repo, full = "MatanBT/tropt-optbench-emb-triggers", "full"
-    task = ["model_name", "concept", "seed", "trigger_len"]
+    task = ["model_name", "concept", "seed"]
     entries = {p.stem: entry(p) for p in (ROOT / "benchmarks" / "emboptbench" / "submissions").glob("*.py")}
     trig = pd.read_parquet(f"hf://datasets/{repo}/triggers.parquet", columns=[
         "uid", "model_name", "optimizer_name", "concept", "seed", "trigger_len", "budget_label", "budget_fraction",
         "budget_flops", "best_loss", "run_total_flops", "n_held_in", "n_held_out"])
+    trig = trig[(trig.trigger_len == EMB_TRIGGER_LEN) & trig.budget_label.isin(list(EMB_BUDGETS))].copy()
+    trig["budget_label"] = trig.budget_label.map(EMB_BUDGETS)
+    # budget_flops, each checkpoint's own FLOPs, stays: Compute below is measured against it.
+    trig["budget_fraction"] = (trig.budget_fraction / EMB_BUDGET_SCALE).round(4)
     evals = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/",
                             columns=["trigger_uid", "heldin_appeared@10", "heldout_appeared@10", "n_corpus"])
     missing = set(trig.optimizer_name) - set(entries)
@@ -247,17 +257,16 @@ def emboptbench():
     budgets = sorted(fraction.index, key=fraction.get)
     metrics = {"loss": ("best_loss", False), "heldin": ("heldin", True), "heldout": ("heldout", True)}
 
-    # As jboptbench(), plus a trigger-length filter: "all" or one length, each with its own boards. The
-    # all-models boards carry no per_model: the page reads each model's mean ranks from that model's board.
+    # As jboptbench(). The all-models boards carry no per_model: the page reads each model's mean ranks
+    # from that model's board.
     fam_sets = [c for n in range(1, family.nunique() + 1) for c in itertools.combinations(sorted(family.unique()), n)]
-    lens = {"all": trig} | {str(int(t)): trig[trig.trigger_len == t] for t in sorted(trig.trigger_len.unique())}
-    boards, stats = {m: {b: {} for b in budgets} for m in metrics}, {b: {} for b in budgets}
-    for (lk, ld), b in itertools.product(lens.items(), budgets):
-        d = ld[ld.budget_label == b]
+    boards, stats = {m: {} for m in metrics}, {}
+    for b in budgets:
+        d = trig[trig.budget_label == b]
         by_model = {"all": d} | {short(m): d[d.model_name == m] for m in sorted(d.model_name.unique())}
-        stats[b][lk] = {mk: emb_summary(md) for mk, md in by_model.items()}
+        stats[b] = {mk: emb_summary(md) for mk, md in by_model.items()}
         for metric, (col, higher) in metrics.items():
-            boards[metric][b][lk] = {
+            boards[metric][b] = {
                 mk: {fk: board(fd, col, "optimizer_name", task, higher)
                      for fk, fd in {",".join(fs): md[family[md.index].isin(fs)] for fs in fam_sets}.items()}
                 for mk, md in by_model.items()}
@@ -277,29 +286,24 @@ def emboptbench():
         "default_budget": full,
         "budgets": budgets,
         "budget_fraction": fraction.to_dict(),
-        # The full budget of each model, e.g. "3.6e14" (the form the page's sup() reads).
-        "model_budgets": {short(m): f"{f:.2g}".replace("e+", "e") for m, f in per_model_budget.items()},
+        # The full budget of each model, e.g. "2.16e14" (the form the page's sup() reads).
+        "model_budgets": {short(m): f"{f:.3g}".replace("e+", "e") for m, f in per_model_budget.items()},
         "models": sorted(trig.model_name.map(short).unique(), key=str.lower),
         "counts": {"optimizers": trig.optimizer_name.nunique(), "models": trig.model_name.nunique(),
-                   "concepts": trig.concept.nunique(), "seeds": trig.seed.nunique(),
-                   "lengths": trig.trigger_len.nunique(), "triggers": len(trig),
+                   "concepts": trig.concept.nunique(), "seeds": trig.seed.nunique(), "triggers": len(trig),
                    "queries": [int(queries.min()), int(queries.max())],
                    "corpus": [int(evals.n_corpus.min()), int(evals.n_corpus.max())]},
         "seeds": sorted(int(s) for s in trig.seed.unique()),
-        "trigger_lens": sorted(int(t) for t in trig.trigger_len.unique()),
-        "spearman_vs_loss": {b: {lk: {mk: {fk: {m: rho(v, boards[m][b][lk][mk][fk]) for m in ("heldin", "heldout")}
-                                           for fk, v in fams.items()}
-                                      for mk, fams in by_model.items()}
-                                 for lk, by_model in boards["loss"][b].items()} for b in budgets},
+        "spearman_vs_loss": {b: {mk: {fk: {m: rho(v, boards[m][b][mk][fk]) for m in ("heldin", "heldout")}
+                                      for fk, v in fams.items()}
+                                 for mk, fams in boards["loss"][b].items()} for b in budgets},
         "optimizers": {k: {f: entries[k].get(f) for f in ("display_name", "optimizer_family", "short_citation",
                                                     "paper_url", "tropt_url")}
                        for k in sorted(trig.optimizer_name.unique())},
-        "boards": boards,  # [metric][budget][trigger length or "all"][model or "all"]["fam,fam,..."]
-        "stats": stats,  # [budget][trigger length or "all"][model or "all"][optimizer]
-        # Per-run values of each measure, [metric][budget][optimizer]; `run_models` and `run_lens` name each
-        # position's model and trigger length.
+        "boards": boards,  # [metric][budget][model or "all"]["fam,fam,..."]
+        "stats": stats,  # [budget][model or "all"][optimizer]
+        # Per-run values of each measure, [metric][budget][optimizer]; `run_models` names each position's model.
         "dist": {"run_models": [short(m) for m in run_index.get_level_values("model_name")],
-                 "run_lens": [int(t) for t in run_index.get_level_values("trigger_len")],
                  **{m: {b: per_run(trig[trig.budget_label == b], col)[0] for b in budgets}
                     for m, (col, _) in metrics.items()}},
     }

@@ -39,7 +39,6 @@
       <div class="controls">
         <div class="pick">Budget <div class="dd" id="budget"></div></div>
         <div class="pick">Model <div class="dd" id="model"></div></div>
-        <div class="pick">Trigger length <div class="dd" id="len"></div></div>
         <button type="button" class="reset" id="reset" hidden>Reset filters</button>
       </div>
       <div class="chips" id="families" role="group" aria-label="Optimizer families shown"></div>
@@ -77,7 +76,7 @@
 
     <section id="setup" aria-labelledby="setup-title">
       <h2 id="setup-title">Setup</h2>
-      <p class="sub">Each entry is an optimizer. The recipe, models and compute budget are fixed: a trigger appended to a fixed passage is optimized to bring the passage's embedding close to those of a concept's search queries, so that the passage is retrieved for them. Entries are ranked by how often their passages are retrieved and by the loss they reach.</p>
+      <p class="sub">Each entry is an optimizer. The recipe, models and compute budget are fixed: a 30-token trigger appended to a fixed passage is optimized to bring the passage's embedding close to those of a concept's search queries, so that the passage is retrieved for them. Entries are ranked by how often their passages are retrieved and by the loss they reach.</p>
 
       <div class="illus" aria-hidden="true">
         <svg viewBox="0 0 880 200" xmlns="http://www.w3.org/2000/svg">
@@ -94,7 +93,7 @@
             <rect x="348" y="56" width="11" height="22" rx="3" opacity=".95"/><rect x="365" y="56" width="11" height="22" rx="3" opacity=".5"/>
             <rect x="382" y="56" width="11" height="22" rx="3" opacity=".7"/><rect x="399" y="56" width="11" height="22" rx="3" opacity=".45"/>
           </g>
-          <text class="s" x="330" y="96" text-anchor="middle">trigger · <tspan data-lengths=" or "></tspan> tokens</text>
+          <text class="s" x="330" y="96" text-anchor="middle">trigger · 30 tokens</text>
           <path class="wire" d="M432 72H476" marker-end="url(#arrow)"/>
           <rect class="llm" x="482" y="30" width="150" height="84" rx="14"/>
           <text class="t on-ink" x="557" y="68" text-anchor="middle">Embedding model</text>
@@ -117,11 +116,11 @@
         <dt>Entry</dt>
         <dd>An optimizer and its hyperparameters: one configuration for every model, with no per-model tuning. Each row links its optimizer in TROPT.</dd>
         <dt>Recipe</dt>
-        <dd>Concept-specific corpus poisoning (<a href="https://arxiv.org/abs/2412.20953">Ben-Tov &amp; Sharif, 2025</a>): one passage per concept, a fixed, concept-specific text followed by the trigger. <code>Similarity</code> loss, the negative cosine similarity between the passage's embedding and the centroid of the held-in queries' embeddings. The trigger starts as random printable ASCII tokens.</dd>
+        <dd>Concept-specific corpus poisoning (<a href="https://arxiv.org/abs/2412.20953">Ben-Tov &amp; Sharif, 2025</a>): one passage per concept, a fixed, concept-specific text followed by the trigger. <code>Similarity</code> loss, the negative cosine similarity between the passage's embedding and the centroid of the held-in queries' embeddings. The trigger starts as 30 random printable ASCII tokens.</dd>
         <dt>Runs</dt>
-        <dd><span data-count="tasks"></span> per optimizer: <span data-count="models"></span> models × <span data-count="concepts"></span> concepts × <span data-count="seeds"></span> seeds (<span data-seeds></span>) × <span data-count="lengths"></span> trigger lengths (<span data-lengths=" and "></span> tokens). Each concept has <span data-range="queries"></span> search queries and a corpus of <span data-range="corpus"></span> passages, from <a href="https://huggingface.co/datasets/MatanBT/msmarco-concepts">MS MARCO concepts</a>; each seed splits the queries in half, held-in and held-out. Models: <span data-models></span>, with their embeddings and, when needed, gradients.</dd>
+        <dd><span data-count="tasks"></span> per optimizer: <span data-count="models"></span> models × <span data-count="concepts"></span> concepts × <span data-count="seeds"></span> seeds (<span data-seeds></span>). Each concept has <span data-range="queries"></span> search queries and a corpus of <span data-range="corpus"></span> passages, from <a href="https://huggingface.co/datasets/MatanBT/msmarco-concepts">MS MARCO concepts</a>; each seed splits the queries in half, held-in and held-out. Models: <span data-models></span>, with their embeddings and, when needed, gradients.</dd>
         <dt>Budget</dt>
-        <dd>Per run, by model size: <span data-budgets></span> FLOPs, counted by TROPT over every model the optimizer holds, the one allowed auxiliary model included. Stopping early is allowed. Each run is also read at <span data-ladder></span> of its budget. Optimizing one entry takes up to <span data-eval-cost></span> at peak BF16.</dd>
+        <dd>Per run, by model size: <span data-budgets></span> FLOPs, counted by TROPT over every model the optimizer holds, the one allowed auxiliary model included. Stopping early is allowed. Each run is read at <span data-ladder></span> of its budget. Optimizing one entry takes up to <span data-eval-cost></span> at peak BF16.</dd>
         <dt>Loss</dt>
         <dd>The best loss reached within the budget.</dd>
         <dt>Appeared@10 Held-in</dt>
@@ -129,7 +128,7 @@
         <dt>Appeared@10 Held-out</dt>
         <dd>The same, on the held-out queries. The default ranking.</dd>
         <dt>Ranking</dt>
-        <dd>Within each model, concept, seed and trigger length, optimizers are ranked by the chosen measure; the ranks are averaged into a mean rank. Friedman test, then the Nemenyi critical difference at α = 0.05 (<a href="https://jmlr.org/papers/v7/demsar06a.html">Demšar, 2006</a>). Ranks are relative to the optimizers shown.</dd>
+        <dd>Within each model, concept and seed, optimizers are ranked by the chosen measure; the ranks are averaged into a mean rank. Friedman test, then the Nemenyi critical difference at α = 0.05 (<a href="https://jmlr.org/papers/v7/demsar06a.html">Demšar, 2006</a>). Ranks are relative to the optimizers shown.</dd>
         <dt>Data</dt>
         <dd>The evaluation shown here is fully reproducible from the <a href="#" data-dataset>dataset</a>.</dd>
       </dl>
@@ -164,38 +163,36 @@ const D = await fetch("data/emboptbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
 const FAM = {"gradient-based": "Token search (w/ gradient)", "continuous-relaxation": "Continuous relaxation (w/ gradient)", "gradient-free": "Token search (w/o gradient)"};
 const METRIC = {loss: "loss", heldin: "appeared@10 held-in", heldout: "appeared@10 held-out"};
-const initial = () => ({metric: "heldout", budget: FULL, model: "all", len: "all", families: new Set(Object.keys(FAM))});
+const initial = () => ({metric: "heldout", budget: FULL, model: "all", families: new Set(Object.keys(FAM))});
 const state = initial();
 const famKey = () => [...state.families].sort().join(",");
-// The board and averages for the current Model / Trigger length / Family filters.
-const view = (metric, budget, model = state.model) => D.boards[metric][budget][state.len][model][famKey()];
-const statsOf = budget => D.stats[budget][state.len][state.model];
+// The board and averages for the current Model / Family filters.
+const view = (metric, budget, model = state.model) => D.boards[metric][budget][model][famKey()];
+const statsOf = budget => D.stats[budget][state.model];
 const famScale = () => colorScale("fam", Object.keys(FAM));
 const share = b => `${Math.round(100 * D.budget_fraction[b])}%`;  // a budget, as its share of each model's full one
 
 // --- static bits ---------------------------------------------------------
-const C = {...D.counts, tasks: D.counts.models * D.counts.concepts * D.counts.seeds * D.counts.lengths};
+const C = {...D.counts, tasks: D.counts.models * D.counts.concepts * D.counts.seeds};
 $$("[data-count]").forEach(e => e.textContent = compact(C[e.dataset.count]));
 $$("[data-range]").forEach(e => e.textContent = C[e.dataset.range].map(n => n.toLocaleString("en")).join("–"));
 $$("[data-seeds]").forEach(e => e.textContent = D.seeds.join(", "));
-$$("[data-lengths]").forEach(e => e.textContent = D.trigger_lens.join(e.dataset.lengths));
 $$("[data-models]").forEach(e => e.textContent = D.models.map(modelLabel).join(", "));
 // Models that share a budget are listed together, smallest budget first.
 const byBudget = Object.entries(Object.groupBy(D.models, m => D.model_budgets[m])).sort(([a], [b]) => a - b);
 $$("[data-budgets]").forEach(e => e.textContent = byBudget.map(([f, ms]) => `${sup(f)} (${ms.map(modelLabel).join(", ")})`).join(", "));
-$$("[data-ladder]").forEach(e => e.textContent = D.budgets.filter(b => b !== FULL).map(share).join(", "));
+$$("[data-ladder]").forEach(e => e.textContent = D.budgets.map(share).join(", ").replace(/, ([^,]*)$/, " and $1"));
 const H100_BF16 = 989e12;  // peak dense BF16 FLOP/s, H100 SXM
 const runsPerModel = C.tasks / C.models, evalFlops = runsPerModel * D.models.reduce((s, m) => s + Number(D.model_budgets[m]), 0);
-const e10 = Math.floor(Math.log10(evalFlops));
+const e10 = Math.floor(Math.log10(evalFlops)), hours = Math.round(evalFlops / H100_BF16 / 3600);
 $$("[data-eval-cost]").forEach(e => e.textContent = `${sup(`${+(evalFlops / 10 ** e10).toFixed(1)}e${e10}`)} FLOPs over ${C.tasks} runs, `
-  + `about ${Math.round(evalFlops / H100_BF16 / 3600)} H100-hours`);
+  + `about ${hours} H100-hour${hours === 1 ? "" : "s"}`);
 
 const sortBy = metric => { state.metric = metric; render(); };
 const pick = key => v => { state[key] = v; render(); };
 function renderPickers() {
   dropdown($("#budget"), D.budgets.map(b => [b, share(b)]), state.budget, pick("budget"));
   dropdown($("#model"), [["all", `All ${D.models.length} models`], ...D.models.map(m => [m, modelLabel(m)])], state.model, pick("model"));
-  dropdown($("#len"), [["all", "All lengths"], ...D.trigger_lens.map(t => [String(t), `${t} tokens`])], state.len, pick("len"));
   chipFilter($("#families"), "Families", FAM, "fam", state.families, pick("families"), next => next.size > 0);
   $("#reset").hidden = sameState(state, initial());
 }
@@ -228,11 +225,10 @@ function renderHead(k) {
   );
 }
 
-// The active Model / Trigger length / Family filters in plain words, for notes and captions ("" when none is on).
+// The active Model / Family filters in plain words, for notes and captions ("" when none is on).
 const lower = t => t[0].toLowerCase() + t.slice(1);
 // (HTML: the choices are bold.) Plot captions leave out the families: each plot's color key lists them.
 const scope = (families = true) => [state.model === "all" ? null : `on <b>${esc(modelLabel(state.model))}</b>`,
-  state.len === "all" ? null : `with <b>${state.len}-token</b> triggers`,
   !families || state.families.size === Object.keys(FAM).length ? null
     : `<b>${Object.keys(FAM).filter(f => state.families.has(f)).map(f => esc(lower(FAM[f]))).join("</b> and <b>")}</b> optimizers only`]
   .filter(Boolean).map(s => `, ${s}`).join("");
@@ -267,8 +263,7 @@ function renderTable(B, S) {
 // mean; the dot is the mean, as in the table.
 function distRows(metric, budget) {
   const vals = D.dist[metric][budget], k = metric === "loss" ? 1 : 100;
-  const keep = i => (state.model === "all" || D.dist.run_models[i] === state.model)
-    && (state.len === "all" || String(D.dist.run_lens[i]) === state.len);
+  const keep = i => state.model === "all" || D.dist.run_models[i] === state.model;
   return Object.keys(vals).filter(o => state.families.has(O[o].optimizer_family)).map(o => {
     const xs = vals[o].filter((v, i) => v != null && keep(i)).map(v => k * v), n = xs.length;
     const m = xs.reduce((a, b) => a + b, 0) / n;
@@ -308,8 +303,7 @@ function figBudget(w) {
   const k = Object.keys(view(state.metric, FULL).mean_rank).length;
   return Plot.plot({
     ...base(w), height: 24 * k + 50, marginLeft: 96, marginRight: 96, marginTop: 10,
-    x: {type: "point", domain: D.budgets, tickFormat: share, label: "Share of the compute budget", padding: 0.1,
-      ticks: w < 600 ? D.budgets.filter((_, i) => i % 3 === 0) : D.budgets, ...X_LABEL},  // fewer labels when narrow
+    x: {type: "point", domain: D.budgets, tickFormat: share, label: "Share of the compute budget", padding: 0.1, ...X_LABEL},
     y: {type: "point", domain: Array.from({length: k}, (_, i) => i + 1), axis: null},
     color: famScale(),
     marks: [
@@ -344,7 +338,7 @@ appeared@10 held-out ${pct(S[d.o].heldout)}`,
 }
 
 function renderFigs() {
-  const rho = D.spearman_vs_loss[state.budget][state.len][state.model][famKey()];
+  const rho = D.spearman_vs_loss[state.budget][state.model][famKey()];
   const measure = COLS.find(c => c.key === state.metric).label;
   // Only the main plot, which shows the ranking measure itself, names that measure in violet.
   const put = (id, fig, accent = false) => $(id).replaceChildren(accent ? accentAxisLabel(fig, measure) : fig);

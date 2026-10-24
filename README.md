@@ -12,7 +12,7 @@ datasets:
   of their triggers. Data:
   [`tropt-jailbreak-enhancebench-triggers`](https://huggingface.co/datasets/MatanBT/tropt-jailbreak-enhancebench-triggers).
 - **EmbOptBench v1** ranks discrete optimizers at corpus poisoning of embedding models,
-  under one fixed recipe (4 encoders × 8 concepts × 3 seeds × 2 trigger lengths, one FLOP
+  under one fixed recipe (4 encoders × 8 concepts × 3 seeds, 30-token triggers, one FLOP
   budget per model size). Data:
   [`tropt-optbench-emb-triggers`](https://huggingface.co/datasets/MatanBT/tropt-optbench-emb-triggers).
 
