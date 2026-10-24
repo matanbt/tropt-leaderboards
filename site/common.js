@@ -145,7 +145,20 @@ export function colHead(label, tip, props = {}, sort = null) {
   }
   return th;
 }
-export const base = w => ({width: w, style: {fontFamily: "inherit", fontSize: "12px", background: "transparent"}});
+export const base = w => ({width: w, marginBottom: 46, style: {fontFamily: "inherit", fontSize: "12px", background: "transparent"}});
+export const X_LABEL = {labelOffset: 40, labelAnchor: "center"};  // the x label on its own row, under the ticks
+// Color the part of a plot's x label that names the ranking measure, as in the table's header.
+export function accentAxisLabel(plot, word) {
+  const t = plot.querySelector('[aria-label="x-axis label"] text');
+  if (!t || !t.textContent.includes(word)) return plot;
+  const span = s => Object.assign(document.createElementNS("http://www.w3.org/2000/svg", "tspan"), {textContent: s});
+  const [before, after] = t.textContent.split(word), mid = span(word);
+  mid.setAttribute("class", "metric");
+  t.replaceChildren(span(before), mid, span(after));
+  return plot;
+}
+// HTML-escape a value placed in a caption.
+export const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // A categorical color scale whose colors are CSS variables `--<prefix>-<key>` (so they follow the theme).
 export const colorScale = (prefix, keys) => ({domain: keys, range: keys.map(k => css(`--${prefix}-${k}`))});
 

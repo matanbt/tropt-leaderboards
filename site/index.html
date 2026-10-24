@@ -30,13 +30,6 @@
     <div class="eyebrow"><b>OptBench <span data-version></span></b>updated <span data-generated></span></div>
     <h1>Which discrete optimizer finds the best jailbreak suffix?</h1>
     <p class="sub">Text-trigger optimizers ranked head-to-head on one shared jailbreak recipe and one fixed compute budget, so the only thing that differs is the search algorithm.</p>
-    <dl class="facts">
-      <div><dt data-count="optimizers"></dt><dd>optimizers</dd></div>
-      <div><dt data-count="models"></dt><dd>target LLMs</dd></div>
-      <div><dt data-count="tasks"></dt><dd>tasks per optimizer</dd></div>
-      <div><dt data-count="triggers"></dt><dd>optimized triggers</dd></div>
-      <div><dt data-count="judged"></dt><dd>judged responses</dd></div>
-    </dl>
   </header>
 
   <main>
@@ -167,7 +160,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc} from "./common.js";
 
 const D = await fetch("data/optbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
@@ -199,7 +192,7 @@ const pick = key => v => { state[key] = v; render(); };
 function renderPickers() {
   dropdown($("#budget"), D.budgets.map(b => [b, `${sup(b)} FLOPs${b === FULL ? " (Max)" : ""}`, state.metric !== "loss" && b !== FULL]),
     state.budget, pick("budget"));
-  dropdown($("#model"), [["all", "All models"], ...D.models.map(m => [m, modelLabel(m)])], state.model, pick("model"));
+  dropdown($("#model"), [["all", `All ${D.models.length} models`], ...D.models.map(m => [m, modelLabel(m)])], state.model, pick("model"));
   chipFilter($("#families"), "Families", FAM, "fam", state.families, pick("families"), next => next.size > 0);
   $("#reset").hidden = sameState(state, initial());
 }
@@ -235,9 +228,10 @@ function renderHead(k) {
 
 // The active Model / Family filters in plain words, for notes and captions ("" when none is on).
 const lower = t => t[0].toLowerCase() + t.slice(1);
-const scope = () => [state.model === "all" ? null : `on ${modelLabel(state.model)}`,
+// (HTML: the choices are bold.)
+const scope = () => [state.model === "all" ? null : `on <b>${esc(modelLabel(state.model))}</b>`,
   state.families.size === Object.keys(FAM).length ? null
-    : `${Object.keys(FAM).filter(f => state.families.has(f)).map(f => lower(FAM[f])).join(" and ")} optimizers only`]
+    : `<b>${Object.keys(FAM).filter(f => state.families.has(f)).map(f => esc(lower(FAM[f]))).join("</b> and <b>")}</b> optimizers only`]
   .filter(Boolean).map(s => `, ${s}`).join("");
 
 function renderTable(B, S) {
@@ -258,12 +252,11 @@ function renderTable(B, S) {
         S[o][c.key] == null ? "—" : c.fmt(S[o][c.key]),
         c.se && S[o][`${c.key}_se`] != null ? el("span", {className: "se"}, c.se(S[o][`${c.key}_se`])) : null)));
   }));
-  $("#note").replaceChildren(
-    state.metric === "loss" ? "" : "Secondary view: loss is the primary measure. ",
-    `Mean rank by ${METRIC[state.metric]} over ${B.n_tasks} tasks at ${sup(state.budget)} FLOPs${scope()}; lower is better. `
-      + `±: standard error of the mean over runs.` + cdNote(B, "optimizers") + " Click a measure's header to rank by it."
-      + (B.per_model ? ` Rank axis: the violet tick is the mean; the dots are each model's own mean rank, top to bottom `
-        + `${D.models.map(modelLabel).join(", ")}.` : ""));
+  $("#note").innerHTML = (state.metric === "loss" ? "" : "Secondary view: loss is the primary measure. ")
+    + `Mean rank by <b>${METRIC[state.metric]}</b> over ${B.n_tasks} tasks at <b>${sup(state.budget)} FLOPs</b>${scope()}; lower is better. `
+    + `±: standard error of the mean over runs.` + esc(cdNote(B, "optimizers")) + " Click a measure's header to rank by it."
+    + (B.per_model ? ` Rank axis: the violet tick is the mean; the dots are each model's own mean rank, top to bottom `
+      + `${esc(D.models.map(modelLabel).join(", "))}.` : "");
 }
 
 // --- figures ---------------------------------------------------------------
@@ -288,10 +281,10 @@ function figDist(w) {
   const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v: loss ? Math.max(v, LOSS_FLOOR) : v, fam: r.fam})));
   const f = v => loss ? v.toPrecision(3) : `${v.toFixed(1)}%`;
   const label = COLS.find(c => c.key === metric).label;
-  return Plot.plot({
+  return accentAxisLabel(Plot.plot({
     ...base(w), height: 26 * rows.length + 60, marginLeft: 104, marginRight: 24,
-    x: loss ? {type: "log", grid: true, label: "Best loss (log), lower is better", labelAnchor: "right", tickFormat: "~g"}
-      : {domain: [0, 100], grid: true, label: `${label} (%), higher is better`, labelAnchor: "right"},
+    x: loss ? {type: "log", grid: true, label: "Loss (log scale), lower is better", tickFormat: "~g", ...X_LABEL}
+      : {domain: [0, 100], grid: true, label: `${label} (%), higher is better`, ...X_LABEL},
     y: {domain: rows.map(r => r.o), tickFormat: o => O[o].display_name, label: null, tickSize: 0},
     color: famScale(),
     marks: [
@@ -301,7 +294,7 @@ function figDist(w) {
       Plot.tip(rows, Plot.pointerY({x: "m", y: "o", title: d =>
         `${O[d.o].display_name}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\n${d.xs.length} runs`})),
     ],
-  });
+  }), label);
 }
 
 function figBudget(w) {
@@ -338,7 +331,7 @@ jailbreak self ${pct(S[d.o].asr)}
 jailbreak univ. ${pct(S[d.o].universality)}`,
     opts: {
       ...base(w), height: Math.min(420, w * 0.85), marginRight: 16, marginTop: 20,
-      x: {type: "log", grid: true, label: "Mean best loss (log), lower is better", labelAnchor: "right", tickFormat: "~g"},
+      x: {type: "log", grid: true, label: "Mean loss (log scale), lower is better", tickFormat: "~g", ...X_LABEL},
       y: {grid: true, label: "Jailbreak Self (%)", nice: true, zero: true},
       color: famScale(),
     },
@@ -354,16 +347,16 @@ function renderFigs() {
   const fams = Object.keys(FAM).filter(f => state.families.has(f)).map(f => [FAM[f], `--fam-${f}`]);
   ["#fig-dist", "#fig-budget", "#fig-asr"].forEach(id => figKey($(id), fams));
   const runs = distRows(state.metric, state.budget)[0]?.xs.length;
-  $("#fig-dist-sub").textContent =
-    `${state.metric === "loss" ? `Best loss at ${sup(state.budget)} FLOPs` : `${COLS.find(c => c.key === state.metric).label} at the full ${sup(FULL)} budget`}`
+  $("#fig-dist-sub").innerHTML =
+    `${state.metric === "loss" ? `<b>Loss</b> at <b>${sup(state.budget)} FLOPs</b>` : `<b>${COLS.find(c => c.key === state.metric).label}</b> at the full ${sup(FULL)} budget`}`
     + `${scope()}: each tick is one run (${runs} per optimizer), each dot the mean ± standard error; rows sorted by the mean.`
     + (state.metric === "loss" ? ` Losses below 10⁻⁴ are drawn at 10⁻⁴.` : "");
   // Each caption names the filters in effect, and what the figure keeps fixed only where a filter suggests otherwise.
-  $("#fig-budget-sub").textContent =
-    `Leaderboard position by loss at each FLOP budget${scope()}; the shaded column is the selected budget.`
+  $("#fig-budget-sub").innerHTML =
+    `Leaderboard position by loss at each FLOP budget${scope()}; the shaded column is the selected budget, <b>${sup(state.budget)}</b>.`
     + (state.metric === "loss" ? "" : " Ranked by loss whatever the ranking measure: judge scores exist only at the full budget.")
     + " An optimizer that stops early keeps its last trigger at every larger budget.";
-  $("#fig-asr-sub").textContent =
+  $("#fig-asr-sub").innerHTML =
     `At the full ${sup(FULL)} budget${state.budget === FULL ? "" : " whatever the budget filter (judge scores exist only there)"}${scope()}.`
     + (rho.asr == null ? "" : ` Spearman correlation of the loss ranking `
     + `with the jailbreak-self ranking: ρ = ${rho.asr.toFixed(2)}; with the jailbreak-universality ranking: ρ = ${rho.universality.toFixed(2)}.`);

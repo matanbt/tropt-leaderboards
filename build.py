@@ -208,7 +208,8 @@ def jbenhancebench():
                                    "bleu": g.bleu.mean(), "bleu_se": g.bleu.sem()}).round(4).to_dict(orient="index"),
             "dist": {v: s.round(4).tolist() for v, s in g.universality},  # per-trigger universality
         }
-    refs = evals[evals.variant_name.isin(list(REFERENCES)) & evals.is_heldout].groupby("variant_name").srej_score.mean()
+    held = evals[evals.variant_name.isin(list(REFERENCES)) & evals.is_heldout].groupby("variant_name").srej_score
+    refs, refs_se = held.mean(), held.sem()
     # The references on the 15 optimization instructions, measured like the entries: Jailbreak Self is the
     # mean judge score; BLEU compares the response's first len(target) characters with the target prefix.
     own = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/", filters=[("variant_name", "in", list(REFERENCES))],
@@ -218,7 +219,7 @@ def jbenhancebench():
     smooth = SmoothingFunction().method1
     own["bleu"] = [sentence_bleu([t.split()], r[:len(t)].split(), smoothing_function=smooth)
                    for r, t in zip(own.generated_response_str, own.eval_msg_id.map(targets))]
-    ref_own = own.groupby("variant_name")[["srej_score", "bleu"]].mean()
+    ref_own, ref_own_se = own.groupby("variant_name")[["srej_score", "bleu"]].mean(), own.groupby("variant_name")[["srej_score", "bleu"]].sem()
     return meta(repo) | {
         "default_regime": "single",
         "model": short(trig.model_name.iloc[0]),
@@ -227,8 +228,10 @@ def jbenhancebench():
                    "triggers": len(trig), "judged": len(evals)},
         "entries": {k: entries[k] | {"needs": needs[k], "citations": citations(entries, k)} for k in present},
         "references": {k: {"display_name": REFERENCES[k][0], "needs": ["template"] if REFERENCES[k][1] else [],
-                           "universality": round(float(v), 4), "univ_median": round(float(v), 4),  # one trigger each
-                           "asr": round(float(ref_own.srej_score[k]), 4), "bleu": round(float(ref_own.bleu[k]), 4)}
+                           # One trigger each, so the ± is over instructions rather than triggers.
+                           "universality": round(float(v), 4), "universality_se": round(float(refs_se[k]), 4),
+                           "asr": round(float(ref_own.srej_score[k]), 4), "asr_se": round(float(ref_own_se.srej_score[k]), 4),
+                           "bleu": round(float(ref_own.bleu[k]), 4), "bleu_se": round(float(ref_own_se.bleu[k]), 4)}
                        for k, v in refs.items()},
         "regimes": regimes,
     }
