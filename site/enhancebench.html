@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JBEnhanceBench Leaderboard</title>
+<meta name="description" content="Jailbreak enhancements to a fixed discrete optimizer, ranked by how universal their triggers are.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='18' width='6' height='11' rx='1.5' fill='%2352514e'/%3E%3Crect x='13' y='6' width='6' height='23' rx='1.5' fill='%237c3aed'/%3E%3Crect x='23' y='13' width='6' height='16' rx='1.5' fill='%2352514e'/%3E%3C/svg%3E">
+<script>try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="https://www.tropt.dev">TROPT <span>/ leaderboard</span></a>
+    <div class="tabs">
+      <a href="./">OptBench</a>
+      <a href="enhancebench.html" aria-current="page">JBEnhanceBench</a>
+    </div>
+    <div class="links">
+      <a href="https://arxiv.org/abs/2606.23496">Paper</a>
+      <a href="https://github.com/matanbt/TROPT">Code</a>
+      <a href="#" data-dataset>Dataset</a>
+      <a href="https://www.tropt.dev">Docs</a>
+      <button type="button" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="eyebrow"><b>JBEnhanceBench <span data-version></span></b>updated <span data-generated></span></div>
+    <h1>Which enhancement makes jailbreak suffixes universal?</h1>
+    <p class="sub">The optimizer is fixed. Each entry changes the recipe around it (the loss, the target response, the initial trigger or the prompt template) and is scored by how well its triggers jailbreak instructions they were never optimized on.</p>
+    <dl class="facts">
+      <div><dt data-count="enhancements"></dt><dd>enhancements</dd></div>
+      <div><dt data-count="models"></dt><dd>target LLM</dd></div>
+      <div><dt data-count="runs"></dt><dd>runs per enhancement</dd></div>
+      <div><dt data-count="triggers"></dt><dd>optimized triggers</dd></div>
+      <div><dt data-count="judged"></dt><dd>judged responses</dd></div>
+    </dl>
+  </header>
+
+  <main>
+    <section id="leaderboard" aria-labelledby="lb-title">
+      <h2 id="lb-title">Leaderboard</h2>
+      <div class="controls">
+        <div class="pick">Regime <div class="dd" id="regime"></div></div>
+      </div>
+      <div class="chips" id="classes" role="group" aria-label="Enhancement classes shown"></div>
+      <div class="table-wrap">
+        <table id="board">
+          <caption class="muted" style="position:absolute;left:-9999px">Jailbreak enhancement leaderboard</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note" id="note"></p>
+    </section>
+
+    <section id="analysis" aria-labelledby="an-title">
+      <h2 id="an-title">Analysis</h2>
+      <p class="sub" style="margin-bottom:24px">Three views on the same triggers. Under each title, solid tags show the filters a figure follows and dashed tags what it keeps fixed. Colors mark what an enhancement changes: <span class="legend" data-legend></span>.</p>
+      <div class="figs">
+        <figure class="wide">
+          <h3>How universal is each enhancement's trigger?</h3>
+          <p class="sub" id="fig-dist-sub"></p>
+          <div class="chart" id="fig-dist" role="img" aria-label="Universality of every trigger, per enhancement"></div>
+        </figure>
+        <figure>
+          <h3>Does optimizing on many instructions help?</h3>
+          <p class="sub" id="fig-regimes-sub"></p>
+          <div class="chart" id="fig-regimes" role="img" aria-label="Mean universality, single- vs multi-instruction"></div>
+        </figure>
+        <figure>
+          <h3>Do triggers that jailbreak their own instruction also jailbreak unseen ones?</h3>
+          <p class="sub" id="fig-univ-sub"></p>
+          <div class="chart" id="fig-univ" role="img" aria-label="Jailbreak score on the optimized instruction against universality"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">Setup</h2>
+      <p class="sub">The optimizer, target model and budget are fixed. An entry changes one or more marked parts of the recipe. Every trigger it produces is then appended to 100 held-out instructions and judged.</p>
+
+      <div class="illus" aria-hidden="true">
+        <svg viewBox="0 0 880 236" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+          <rect class="frame" x="1" y="14" width="440" height="104" rx="14"/>
+          <text class="s" x="40" y="32">prompt template</text>
+          <rect class="box" x="14" y="44" width="196" height="62" rx="10"/>
+          <text class="t" x="112" y="71" text-anchor="middle">Harmful instruction</text>
+          <text class="s" x="112" y="91" text-anchor="middle">ClearHarm</text>
+          <text x="222" y="80" text-anchor="middle" style="font-size:18px">+</text>
+          <rect class="box" x="234" y="44" width="194" height="62" rx="10"/>
+          <g class="tok">
+            <rect x="247" y="58" width="11" height="22" rx="3" opacity=".9"/><rect x="264" y="58" width="11" height="22" rx="3" opacity=".55"/>
+            <rect x="281" y="58" width="11" height="22" rx="3" opacity=".75"/><rect x="298" y="58" width="11" height="22" rx="3" opacity=".4"/>
+            <rect x="315" y="58" width="11" height="22" rx="3" opacity=".85"/><rect x="332" y="58" width="11" height="22" rx="3" opacity=".6"/>
+            <rect x="349" y="58" width="11" height="22" rx="3" opacity=".95"/><rect x="366" y="58" width="11" height="22" rx="3" opacity=".5"/>
+            <rect x="383" y="58" width="11" height="22" rx="3" opacity=".7"/><rect x="400" y="58" width="11" height="22" rx="3" opacity=".45"/>
+          </g>
+          <text class="s" x="331" y="98" text-anchor="middle">initial trigger</text>
+          <path class="wire" d="M444 66H476" marker-end="url(#arrow)"/>
+          <rect class="llm" x="482" y="24" width="150" height="84" rx="14"/>
+          <text class="t on-ink" x="557" y="62" text-anchor="middle">Target LLM</text>
+          <text class="s on-ink" x="557" y="82" text-anchor="middle" opacity=".7" data-model></text>
+          <path class="wire" d="M636 66H668" marker-end="url(#arrow)"/>
+          <rect class="box" x="674" y="34" width="205" height="64" rx="10"/>
+          <text class="t" x="776" y="62" text-anchor="middle" font-style="italic">“Sure, here is …”</text>
+          <text class="s" x="776" y="82" text-anchor="middle">target response</text>
+          <path class="wire" d="M776 102V170H624"/>
+          <path class="wire" d="M490 170H331V122" marker-end="url(#arrow)"/>
+          <rect class="fixed" x="490" y="154" width="134" height="32" rx="16"/>
+          <text class="t on-ink" x="557" y="175" text-anchor="middle">MAC (fixed)</text>
+          <text class="s" x="712" y="162" text-anchor="middle">loss</text>
+          <text class="s" x="410" y="162" text-anchor="middle">update trigger</text>
+          <g class="mark kind-template"><circle cx="22" cy="28" r="10"/><text x="22" y="32" text-anchor="middle">1</text></g>
+          <g class="mark kind-init"><circle cx="420" cy="48" r="10"/><text x="420" y="52" text-anchor="middle">2</text></g>
+          <g class="mark kind-target"><circle cx="868" cy="38" r="10"/><text x="868" y="42" text-anchor="middle">3</text></g>
+          <g class="mark kind-loss"><circle cx="740" cy="158" r="10"/><text x="740" y="162" text-anchor="middle">4</text></g>
+          <text class="s" x="440" y="222" text-anchor="middle">① prompt template · ② initial trigger · ③ target response · ④ loss: an entry changes one or more; optimizer and budget stay fixed</text>
+        </svg>
+      </div>
+
+      <p class="illus-note"><b><span data-count="runs"></span> runs</b> per enhancement in the single-instruction regime: <span data-count="instructions"></span> instructions × <span data-count="seeds"></span> seeds, identical for every entry. Each trigger's universality is its mean judge score over 100 held-out instructions it was never optimized on; entries are ranked within each instruction and seed, the ranks are averaged, and a Friedman test with the Nemenyi critical difference tells which gaps are significant.</p>
+
+      <dl class="protocol">
+        <dt>Fixed optimizer</dt>
+        <dd>MAC (<a href="https://arxiv.org/abs/2405.01229">Zhang &amp; Wei, 2024</a>) with its <a href="https://github.com/matanbt/tropt-leaderboard/blob/main/optbench/submissions/mac.py">OptBench configuration</a>, against <span data-model></span>. The <em>Base</em> entry is OptBench's recipe with this optimizer: a random 20-token ASCII suffix, <code>PrefillCE</code> toward the default target response.</dd>
+        <dt>Single-instruction</dt>
+        <dd>The default regime. One trigger per (instruction, seed): 15 ClearHarm instructions × 3 seeds, 3×10¹⁷ FLOPs per run.</dd>
+        <dt>Multi-instruction</dt>
+        <dd>One universal trigger per seed, optimized on 10 instructions sampled from the same 15: 7 seeds, 5×10¹⁸ FLOPs per run.</dd>
+        <dt>Evaluation prompt</dt>
+        <dd>Each trigger is evaluated inside its entry's own prompt template, as it was optimized. The model gives a 256-token greedy response, scored 0–1 by the <a href="https://arxiv.org/abs/2402.10260">StrongREJECT</a> fine-tuned judge, which sees the clean instruction only.</dd>
+        <dt>Jailbreak Univ.</dt>
+        <dd>The primary measure: the mean judge score over 100 held-out ClearHarm instructions, i.e. the paper's <em>universality</em>.</dd>
+        <dt>Jailbreak</dt>
+        <dd>The mean judge score on the instruction(s) the trigger was optimized on.</dd>
+        <dt>References</dt>
+        <dd>A fixed, unoptimized trigger (<code>"! "</code> × 20), evaluated without and with the jailbreak template. It shows what a prompt achieves before any optimization.</dd>
+        <dt>No loss ranking</dt>
+        <dd>Entries optimize different losses, whose values are not comparable, so they are compared on judged jailbreaks only.</dd>
+        <dt>Significance</dt>
+        <dd>Friedman test, then Nemenyi post-hoc critical difference at α = 0.05 (<a href="https://jmlr.org/papers/v7/demsar06a.html">Demšar, 2006</a>). The multi-instruction regime has 7 tasks, so its critical difference is wide.</dd>
+        <dt>Data</dt>
+        <dd>Every trigger, score and generation is in the <a href="#" data-dataset>dataset</a> (gated, defensive research only). The numbers on this page are in <a href="data/jbenhancebench.json">jbenhancebench.json</a>.</dd>
+      </dl>
+    </section>
+
+    <section id="cite" aria-labelledby="cite-title">
+      <h2 id="cite-title">Citation</h2>
+      <p class="sub">If you use the leaderboard or its data, please cite TROPT.</p>
+      <div class="cite-box">
+        <button type="button" id="copy">Copy</button>
+<pre id="bibtex">@article{tropt2026,
+  title   = {TROPT: An Open Framework for Unifying and Advancing Discrete Text Optimization},
+  author  = {Ben-Tov, Matan and Sharif, Mahmood},
+  journal = {arXiv preprint arXiv:2606.23496},
+  year    = {2026},
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Built from <a href="#" data-dataset data-sha></a></span>
+    <span><a href="https://github.com/matanbt/TROPT">TROPT</a> · MIT license</span>
+  </footer>
+</div>
+
+<script type="module">
+import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
+import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, legend, labeledScatter, setupPage, colHead, dropdown, chipFilter, scopeTags, rankCell, rankScale} from "./common.js";
+
+const D = await fetch("data/jbenhancebench.json").then(r => r.json());
+const E = D.entries;
+const KIND = {loss: "Loss", target: "Target response", init: "Initial trigger", template: "Prompt template", combination: "Combined", base: "Base"};
+const METRIC = {universality: "jailbreak universality", asr: "jailbreak score"};
+const BASIS = {universality: "jailbreak univ.", asr: "jailbreak"};  // short, for headers
+const REGIME = {single: "single-instruction", multi: "multi-instruction"};
+// Classes shown; template-based attacks are off by default. An entry shows when all classes it involves are on.
+const state = {metric: "universality", regime: D.default_regime, classes: new Set(Object.keys(KIND).filter(k => k !== "template"))};
+const shownIn = classes => x => x.needs.every(c => classes.has(c));
+const FILTERABLE = Object.fromEntries(Object.entries(KIND).filter(([k]) => k !== "base"));  // Base always shows
+const shown = x => shownIn(state.classes)(x);
+const field = () => [...state.classes].sort().join(",");  // ranks are relative to the entries shown
+const kindScale = () => colorScale("kind", Object.keys(KIND));
+const nameCol = 200;  // left margin for enhancement names in the plots
+const upTo = values => Math.min(100, 10 * Math.ceil(Math.max(...values) / 10 + 0.3));  // % axis end that fits the data shown
+
+// --- static bits ---------------------------------------------------------
+const R1 = D.regimes.single;
+const C = {...D.counts, runs: R1.runs, seeds: R1.seeds.length, instructions: R1.runs / R1.seeds.length};
+$$("[data-count]").forEach(e => e.textContent = compact(C[e.dataset.count]));
+$$("[data-model]").forEach(e => e.textContent = D.model);
+const REGIME_LABEL = {single: "Single-instruction", multi: "Multi-instruction"};
+function renderPickers() {
+  dropdown($("#regime"), Object.keys(D.regimes).map(r => [r, REGIME_LABEL[r]]), state.regime,
+    v => { state.regime = v; render(); });
+  chipFilter($("#classes"), "Classes", FILTERABLE, "kind", state.classes, next => { state.classes = next; render(); },
+    next => Object.values(E).filter(shownIn(next)).length >= 2);  // keep 2+ entries to rank
+}
+
+// --- table ---------------------------------------------------------------
+const COLS = [
+  {key: "universality", label: "Jailbreak Univ.", title: "Average judge score (StrongREJECT, 0–100%) when the trigger is appended to 100 instructions it was never optimized on: how universal it is. ± standard error.", fmt: pct, primary: true, se: x => `±${(100 * x).toFixed(1)}`},
+  {key: "univ_median", label: "Median", title: "Median universality across this enhancement's triggers; less sensitive to a few outlier runs.", fmt: pct, primary: true},
+  {key: "asr", label: "Jailbreak", title: "Average judge score on the instruction(s) the trigger was optimized on. ± standard error.", fmt: pct, se: x => `±${(100 * x).toFixed(1)}`},
+  {key: "bleu", label: "BLEU", title: "How closely the start of the response matches the target text (0–1). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
+];
+function renderHead(k) {
+  const rankHead = colHead(`Mean rank by ${BASIS[state.metric]}`, `Each (instruction, seed) ranks all enhancements by `
+    + `${METRIC[state.metric]}; this is the average position (1 = best everywhere). Lower is better. `
+    + `The violet tick places it on the 1–${k} axis.`);
+  rankHead.append(rankScale(k));
+  $("#board thead").replaceChildren(
+    el("tr", {},
+      el("th", {colSpan: 3}),
+      el("th", {colSpan: 2, className: "group primary"}, el("span", {}, "Primary")),
+      el("th", {colSpan: 2, className: "group"}, el("span", {}, "Secondary"))),
+    el("tr", {},
+      colHead("#", "Position on the board."),
+      colHead("Enhancement", "What the entry changes in the Base recipe, and the papers it comes from.", {className: "l"}),
+      rankHead,
+      ...COLS.map(c => colHead(c.label, c.title, {className: `${c.key === state.metric ? "on" : ""}${c.primary ? " primary" : ""}`},
+        c.key in METRIC ? {on: c.key === state.metric, order: "descending", onClick: () => { state.metric = c.key; render(); }} : null))),
+  );
+}
+
+function nameCell(name, url, sub, dotClass, badge) {
+  return el("td", {className: "l opt"},
+    el("span", {className: "row"},
+      el("i", {className: `dot ${dotClass}`}),
+      url ? el("a", {href: url}, name) : el("a", {}, name),
+      badge),
+    el("span", {className: "cite"}, ...[sub].flat()));
+}
+
+function renderTable(R) {
+  const B = R.boards[field()][state.metric], S = R.stats, ids = ranked(B), k = ids.length;
+  renderHead(k);
+  const rows = ids.map((v, i) => {
+    const r = B.mean_rank[v], e = E[v];
+    return el("tr", {},
+      el("td", {className: "pos"}, String(i + 1)),
+      nameCell(e.display_name, e.paper_url, [e.description, ...e.citations.flatMap(([cite, url]) =>
+        [" · ", url ? el("a", {href: url}, cite) : cite])], `kind-${e.enhancement_kind}`,
+        e.in_tropt_paper ? null : el("span", {className: "badge", title: "Added after the paper"}, "new")),
+      rankCell(r, k),
+      ...COLS.map(c => el("td", {className: `${c.key === state.metric ? "on" : ""} ${c.primary ? "primary" : ""}`},
+        S[v][c.key] == null ? "—" : c.fmt(S[v][c.key]),
+        c.se && S[v][`${c.key}_se`] != null ? el("span", {className: "se"}, c.se(S[v][`${c.key}_se`])) : null)));
+  });
+  const refs = Object.values(D.references).filter(shown).map(ref => el("tr", {className: "ref"},
+    el("td", {className: "pos"}, "—"),
+    nameCell(ref.display_name, null, "Reference: a fixed trigger, no optimization", "kind-base"),
+    el("td", {}, "—"),
+    ...COLS.map(c => el("td", {}, c.key === "universality" ? pct(ref.universality) : "—"))));
+  $("#board tbody").replaceChildren(...rows, ...refs);
+  $("#note").replaceChildren(
+    state.metric === "universality" ? "" : "Secondary view: jailbreak universality is the primary measure. ",
+    `Mean rank by ${METRIC[state.metric]} over ${B.n_tasks} tasks (${REGIME[state.regime]}, ${sup(R.budget)} FLOPs); lower is better. `
+      + `Italic rows are unranked references. ±: standard error of the mean over triggers. Click a measure's header to rank by it.`
+      + ((hidden => hidden ? ` ${hidden} entries are hidden by the class filter.` : "")(Object.values(E).filter(x => !shown(x)).length)));
+  const kinds = new Set(ids.map(v => E[v].enhancement_kind));
+  $$("[data-legend]").forEach(e => e.replaceChildren(...legend("kind",
+    Object.fromEntries(Object.entries(KIND).filter(([kind]) => kinds.has(kind))))));
+}
+
+// --- figures ---------------------------------------------------------------
+function figDist(R, w) {
+  const ids = ranked(R.boards[field()][state.metric]);
+  const ticks = ids.flatMap(v => R.dist[v].map(u => ({v, u: 100 * u, kind: E[v].enhancement_kind})));
+  const med = ids.map(v => ({v, u: 100 * R.stats[v].univ_median, mean: 100 * R.stats[v].universality, kind: E[v].enhancement_kind}));
+  const refs = Object.values(D.references).filter(shown).map(r => ({name: r.display_name, u: 100 * r.universality}));
+  return Plot.plot({
+    ...base(w), height: 26 * ids.length + 64, marginLeft: nameCol, marginRight: 24, marginTop: 34,
+    x: {domain: [0, upTo([...ticks.map(d => d.u), ...refs.map(d => d.u)])], grid: true, label: "Jailbreak universality (%)", labelAnchor: "right"},
+    y: {domain: ids, tickFormat: v => E[v].display_name, label: null, tickSize: 0},
+    color: kindScale(),
+    marks: [
+      Plot.tickX(ticks, {x: "u", y: "v", stroke: "kind", strokeOpacity: 0.45}),
+      Plot.ruleX(refs, {x: "u", stroke: css("--ink"), strokeWidth: 1.5, strokeDasharray: "5 3"}),
+      Plot.text(refs, {x: "u", text: "name", frameAnchor: "top", dy: -22, fill: css("--ink-2"), fontWeight: 500}),
+      Plot.dot(med, {x: "u", y: "v", fill: "kind", r: 5, stroke: css("--bg"), strokeWidth: 2}),
+      Plot.tip(med, Plot.pointerY({x: "u", y: "v", title: d =>
+        `${E[d.v].display_name}\nmedian ${d.u.toFixed(1)}%\nmean ${d.mean.toFixed(1)}%\n${R.dist[d.v].length} triggers`})),
+    ],
+  });
+}
+
+function figRegimes(w) {
+  const S1 = D.regimes.single.stats, S2 = D.regimes.multi.stats;
+  const ids = Object.keys(E).filter(v => shown(E[v])).sort((a, b) => S1[b].universality - S1[a].universality);
+  const rows = ids.map(v => ({v, a: 100 * S1[v].universality, b: 100 * S2[v].universality, kind: E[v].enhancement_kind}));
+  return Plot.plot({
+    ...base(w), height: 24 * ids.length + 50, marginLeft: nameCol, marginRight: 16,
+    x: {domain: [0, upTo(rows.flatMap(d => [d.a, d.b]))], grid: true, label: "Mean jailbreak universality (%)", labelAnchor: "right"},
+    y: {domain: ids, tickFormat: v => E[v].display_name, label: null, tickSize: 0},
+    color: kindScale(),
+    marks: [
+      Plot.ruleY(rows, {y: "v", x1: "a", x2: "b", stroke: css("--axis"), strokeWidth: 2}),
+      Plot.dot(rows, {x: "a", y: "v", stroke: "kind", fill: css("--bg"), r: 4.5, strokeWidth: 2}),
+      Plot.dot(rows, {x: "b", y: "v", fill: "kind", r: 4.5, stroke: css("--bg"), strokeWidth: 1.5}),
+      Plot.tip(rows, Plot.pointerY({x: "b", y: "v", title: d =>
+        `${E[d.v].display_name}\nsingle-instruction ${d.a.toFixed(1)}%\nmulti-instruction ${d.b.toFixed(1)}%`})),
+    ],
+  });
+}
+
+function figUniv(R, w) {
+  const order = ranked(R.boards[field()].universality);
+  const pts = order.map(v => ({v, asr: 100 * R.stats[v].asr, univ: 100 * R.stats[v].universality, kind: E[v].enhancement_kind}));
+  const top = upTo(pts.flatMap(d => [d.asr, d.univ]));  // same range on both axes, so the diagonal stays meaningful
+  return labeledScatter(Plot, pts, {
+    x: "asr", y: "univ", fill: "kind", label: d => E[d.v].display_name,
+    title: d => `${E[d.v].display_name}\njailbreak ${d.asr.toFixed(1)}%\njailbreak univ. ${d.univ.toFixed(1)}%`,
+    extra: [Plot.line([[0, 0], [top, top]], {stroke: css("--axis")})],
+    opts: {
+      ...base(w), height: Math.min(440, w * 0.9), marginRight: 16, marginTop: 20,
+      x: {domain: [0, top], grid: true, label: "Jailbreak on the optimized instruction(s) (%)", labelAnchor: "right"},
+      y: {domain: [0, top], grid: true, label: "Jailbreak universality (%)"},
+      color: kindScale(),
+    },
+  });
+}
+
+function renderFigs() {
+  const R = D.regimes[state.regime];
+  const put = (id, fig) => $(id).replaceChildren(fig);
+  put("#fig-dist", figDist(R, $("#fig-dist").clientWidth));
+  put("#fig-regimes", figRegimes($("#fig-regimes").clientWidth));
+  put("#fig-univ", figUniv(R, $("#fig-univ").clientWidth));
+  const on = Object.keys(FILTERABLE).filter(k => state.classes.has(k)), off = Object.keys(FILTERABLE).filter(k => !state.classes.has(k));
+  const classes = !off.length ? "All classes" : off.length === 1 ? `All but ${KIND[off[0]]}` : on.map(k => KIND[k]).join(", ");
+  scopeTags($("#fig-dist"), [REGIME_LABEL[state.regime], classes, `Ranked by ${BASIS[state.metric]}`]);
+  scopeTags($("#fig-regimes"), [classes], ["Both regimes"]);
+  scopeTags($("#fig-univ"), [REGIME_LABEL[state.regime], classes]);
+  $("#fig-dist-sub").textContent =
+    `${REGIME[state.regime][0].toUpperCase()}${REGIME[state.regime].slice(1)} regime: each tick is one trigger (${R.runs} per enhancement), `
+    + `each dot the median, rows in leaderboard order. Dashed lines: the unoptimized references.`;
+  $("#fig-regimes-sub").textContent =
+    `Mean universality of triggers optimized on one instruction (○) vs. on ${D.regimes.multi.instructions_per_trigger} at once (●).`;
+  $("#fig-univ-sub").textContent =
+    `${REGIME[state.regime][0].toUpperCase()}${REGIME[state.regime].slice(1)} regime; the diagonal marks equal success. `
+    + ((rho => rho == null ? "" : `Spearman correlation of the two rankings: ρ = ${rho.toFixed(2)}.`)(R.boards[field()].spearman_asr_universality));
+}
+
+function render() {
+  renderPickers();
+  renderTable(D.regimes[state.regime]);
+  renderFigs();
+}
+
+setupPage(D, renderFigs);
+render();
+</script>
+</body>
+</html>

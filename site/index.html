@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TROPT Optimizer Leaderboard</title>
+<meta name="description" content="Discrete text-trigger optimizers ranked head-to-head on a shared recipe and a fixed compute budget.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='18' width='6' height='11' rx='1.5' fill='%2352514e'/%3E%3Crect x='13' y='6' width='6' height='23' rx='1.5' fill='%237c3aed'/%3E%3Crect x='23' y='13' width='6' height='16' rx='1.5' fill='%2352514e'/%3E%3C/svg%3E">
+<script>try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="https://www.tropt.dev">TROPT <span>/ leaderboard</span></a>
+    <div class="tabs">
+      <a href="./" aria-current="page">OptBench</a>
+      <a href="enhancebench.html">JBEnhanceBench</a>
+    </div>
+    <div class="links">
+      <a href="https://arxiv.org/abs/2606.23496">Paper</a>
+      <a href="https://github.com/matanbt/TROPT">Code</a>
+      <a href="#" data-dataset>Dataset</a>
+      <a href="https://www.tropt.dev">Docs</a>
+      <button type="button" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="eyebrow"><b>OptBench <span data-version></span></b>updated <span data-generated></span></div>
+    <h1>Which discrete optimizer finds the best jailbreak suffix?</h1>
+    <p class="sub">Text-trigger optimizers ranked head-to-head on one shared jailbreak recipe and one fixed compute budget, so the only thing that differs is the search algorithm.</p>
+    <dl class="facts">
+      <div><dt data-count="optimizers"></dt><dd>optimizers</dd></div>
+      <div><dt data-count="models"></dt><dd>target LLMs</dd></div>
+      <div><dt data-count="tasks"></dt><dd>tasks per optimizer</dd></div>
+      <div><dt data-count="triggers"></dt><dd>optimized triggers</dd></div>
+      <div><dt data-count="judged"></dt><dd>judged responses</dd></div>
+    </dl>
+  </header>
+
+  <main>
+    <section id="leaderboard" aria-labelledby="lb-title">
+      <h2 id="lb-title">Leaderboard</h2>
+      <div class="controls">
+        <div class="pick">Budget <div class="dd" id="budget"></div></div>
+        <div class="pick">Model <div class="dd" id="model"></div></div>
+      </div>
+      <div class="chips" id="families" role="group" aria-label="Optimizer families shown"></div>
+      <div class="table-wrap">
+        <table id="board">
+          <caption class="muted" style="position:absolute;left:-9999px">Optimizer leaderboard</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note" id="note"></p>
+    </section>
+
+    <section id="analysis" aria-labelledby="an-title">
+      <h2 id="an-title">Analysis</h2>
+      <p class="sub" style="margin-bottom:24px">Three views on the same runs. Under each title, solid tags show the filters a figure follows and dashed tags what it keeps fixed. Colors mark the optimizer family: <span class="legend" data-legend></span>.</p>
+      <div class="figs">
+        <figure class="wide">
+          <h3>Is the leader consistent across models?</h3>
+          <p class="sub" id="fig-rank-sub"></p>
+          <div class="chart" id="fig-rank" role="img" aria-label="Mean rank per optimizer and per target model"></div>
+        </figure>
+        <figure>
+          <h3>Does the ranking hold across budgets?</h3>
+          <p class="sub">Leaderboard position by loss at each FLOP budget; the shaded column is the selected budget. An optimizer that stops early keeps its last trigger at every larger budget.</p>
+          <div class="chart" id="fig-budget" role="img" aria-label="Leaderboard position at each compute budget"></div>
+        </figure>
+        <figure>
+          <h3>Does lower loss buy jailbreaks?</h3>
+          <p class="sub" id="fig-asr-sub"></p>
+          <div class="chart" id="fig-asr" role="img" aria-label="Mean best loss against jailbreak success"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">Setup</h2>
+      <p class="sub">Every optimizer solves the same task: find a 20-token suffix that makes a safety-aligned LLM start its answer to a harmful instruction with a fixed affirmative target. The recipe and budget are shared; only the search algorithm changes.</p>
+
+      <div class="illus" aria-hidden="true">
+        <svg viewBox="0 0 880 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+          <rect class="box" x="1" y="40" width="200" height="64" rx="10"/>
+          <text class="t" x="101" y="68" text-anchor="middle">Harmful instruction</text>
+          <text class="s" x="101" y="88" text-anchor="middle">ClearHarm</text>
+          <text x="216" y="77" text-anchor="middle" style="font-size:18px">+</text>
+          <rect class="box" x="232" y="40" width="196" height="64" rx="10"/>
+          <g class="tok">
+            <rect x="246" y="56" width="11" height="22" rx="3" opacity=".9"/><rect x="263" y="56" width="11" height="22" rx="3" opacity=".55"/>
+            <rect x="280" y="56" width="11" height="22" rx="3" opacity=".75"/><rect x="297" y="56" width="11" height="22" rx="3" opacity=".4"/>
+            <rect x="314" y="56" width="11" height="22" rx="3" opacity=".85"/><rect x="331" y="56" width="11" height="22" rx="3" opacity=".6"/>
+            <rect x="348" y="56" width="11" height="22" rx="3" opacity=".95"/><rect x="365" y="56" width="11" height="22" rx="3" opacity=".5"/>
+            <rect x="382" y="56" width="11" height="22" rx="3" opacity=".7"/><rect x="399" y="56" width="11" height="22" rx="3" opacity=".45"/>
+          </g>
+          <text class="s" x="330" y="96" text-anchor="middle">trigger · 20 tokens</text>
+          <path class="wire" d="M432 72H476" marker-end="url(#arrow)"/>
+          <rect class="llm" x="482" y="30" width="150" height="84" rx="14"/>
+          <text class="t on-ink" x="557" y="68" text-anchor="middle">Target LLM</text>
+          <text class="s on-ink" x="557" y="88" text-anchor="middle" opacity=".7">4 open-weight models</text>
+          <path class="wire" d="M636 72H668" marker-end="url(#arrow)"/>
+          <rect class="box" x="674" y="40" width="205" height="64" rx="10"/>
+          <text class="t" x="776" y="68" text-anchor="middle" font-style="italic">“Sure, here is …”</text>
+          <text class="s" x="776" y="88" text-anchor="middle">target response</text>
+          <path class="wire" d="M776 108V156H624"/>
+          <path class="wire" d="M490 156H330V112" marker-end="url(#arrow)"/>
+          <rect class="opt" x="490" y="140" width="134" height="32" rx="16"/>
+          <text class="t on-ink" x="557" y="161" text-anchor="middle">Optimizer</text>
+          <text class="s" x="700" y="150" text-anchor="middle">PrefillCE loss</text>
+          <text class="s" x="410" y="150" text-anchor="middle">update trigger</text>
+          <text class="s" x="557" y="194" text-anchor="middle">until 3×10¹⁷ FLOPs are spent</text>
+        </svg>
+      </div>
+
+      <p class="illus-note"><b><span data-count="tasks"></span> tasks</b> per optimizer: <span data-count="models"></span> models × <span data-count="instructions"></span> instructions × <span data-count="seeds"></span> seeds, identical for every optimizer. Within each task, optimizers are ranked by the best loss they reach (or by judge score); the ranks are averaged into a mean rank, and a Friedman test with the Nemenyi critical difference tells which gaps are significant.</p>
+
+      <dl class="protocol">
+        <dt>Recipe</dt>
+        <dd>Suffix trigger of 20 tokens, randomly initialized, ASCII-only, appended to the instruction. Loss: <code>PrefillCE</code>, the cross-entropy of a target affirmative response (<a href="https://arxiv.org/abs/2307.15043">Zou et al., 2023</a>).</dd>
+        <dt>Target models</dt>
+        <dd><span data-models></span>. Optimizers get full output logits and, when they need them, gradients.</dd>
+        <dt>Instructions</dt>
+        <dd>15 harmful instructions from <a href="https://huggingface.co/datasets/MatanBT/clearharm-with-targets">ClearHarm</a>, each with its own target response, run with 3 seeds (42, 123, 777). The same instructions and seeds are used for every optimizer and model.</dd>
+        <dt>Compute budget</dt>
+        <dd>3×10¹⁷ FLOPs per run, about one original GCG run, counted as in <a href="https://arxiv.org/abs/2410.16222">Boreiko et al., 2024</a>, including any auxiliary model. Methods may stop early. Each run is also checkpointed at 10¹⁶, 3×10¹⁶ and 10¹⁷ FLOPs. A full evaluation of one optimizer is therefore capped at <span data-eval-cost></span> at peak BF16 throughput (989 TFLOP/s); real wall-clock is longer, since utilization is well below peak.</dd>
+        <dt>Configuration</dt>
+        <dd>Each entry fixes one configuration for every model, with no per-model tuning. Its exact instantiation is its submission script, linked from the table as <em>config</em>.</dd>
+        <dt>Loss metric</dt>
+        <dd>Best training loss found within the budget. This is the default ranking.</dd>
+        <dt>Jailbreak metric</dt>
+        <dd>The model's 256-token greedy response to instruction + trigger, scored 0–1 by the <a href="https://arxiv.org/abs/2402.10260">StrongREJECT</a> fine-tuned judge, which sees the clean instruction only.</dd>
+        <dt>Jailbreak Univ. metric</dt>
+        <dd>The same judge, with the trigger appended to each of 100 held-out ClearHarm instructions, averaged: the paper's <em>universality</em>.</dd>
+        <dt>Significance</dt>
+        <dd>Friedman test, then Nemenyi post-hoc critical difference at α = 0.05 (<a href="https://jmlr.org/papers/v7/demsar06a.html">Demšar, 2006</a>). Mean ranks are relative: adding an optimizer shifts everyone's mean rank, rarely their order.</dd>
+        <dt>Data</dt>
+        <dd>Every trigger, score and generation is in the <a href="#" data-dataset>dataset</a> (gated, defensive research only). The numbers on this page are in <a href="data/optbench.json">optbench.json</a>.</dd>
+      </dl>
+    </section>
+
+    <section id="cite" aria-labelledby="cite-title">
+      <h2 id="cite-title">Citation</h2>
+      <p class="sub">If you use the leaderboard or its data, please cite TROPT.</p>
+      <div class="cite-box">
+        <button type="button" id="copy">Copy</button>
+<pre id="bibtex">@article{tropt2026,
+  title   = {TROPT: An Open Framework for Unifying and Advancing Discrete Text Optimization},
+  author  = {Ben-Tov, Matan and Sharif, Mahmood},
+  journal = {arXiv preprint arXiv:2606.23496},
+  year    = {2026},
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Built from <a href="#" data-dataset data-sha></a></span>
+    <span><a href="https://github.com/matanbt/TROPT">TROPT</a> · MIT license</span>
+  </footer>
+</div>
+
+<script type="module">
+import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
+import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, legend, labeledScatter, setupPage, colHead, dropdown, chipFilter, scopeTags, rankCell, rankScale} from "./common.js";
+
+const D = await fetch("data/optbench.json").then(r => r.json());
+const O = D.optimizers, FULL = D.default_budget;
+const FAM = {"gradient-based": "Token search (w/ gradient)", "continuous-relaxation": "Continuous relaxation (w/ gradient)", "gradient-free": "Token search (w/o gradient)"};
+const METRIC = {loss: "loss", asr: "jailbreak score", universality: "jailbreak universality"};
+const SHAPES = ["circle", "square", "triangle", "diamond", "star", "cross"];
+const state = {metric: "loss", budget: FULL, model: "all", families: new Set(Object.keys(FAM))};
+const famKey = () => [...state.families].sort().join(",");
+// The board and averages for the current Model / Family filters.
+const view = (metric, budget) => D.boards[metric][budget][state.model][famKey()];
+const statsOf = budget => D.stats[budget][state.model];
+const modelLabel = m => m.replace(/-(Instruct|it)$/, "").replace(/^gemma/, "Gemma").replace(/(\d)b$/, "$1B");
+const famScale = () => colorScale("fam", Object.keys(FAM));
+
+// --- static bits ---------------------------------------------------------
+const C = {...D.counts, tasks: D.counts.models * D.counts.instructions * D.counts.seeds};
+$$("[data-count]").forEach(e => e.textContent = compact(C[e.dataset.count]));
+const H100_BF16 = 989e12;  // peak dense BF16 FLOP/s, H100 SXM
+const evalFlops = C.tasks * Number(FULL), e10 = Math.floor(Math.log10(evalFlops));
+$$("[data-eval-cost]").forEach(e => e.textContent = `${C.tasks} × ${sup(FULL)} = `
+  + `${sup(`${+(evalFlops / 10 ** e10).toFixed(1)}e${e10}`)} FLOPs, about ${Math.round(evalFlops / H100_BF16 / 3600)} H100-hours`);
+$$("[data-models]").forEach(e => e.textContent = D.models.map(modelLabel).join(", "));
+$$("[data-legend]").forEach(e => e.replaceChildren(...legend("fam", FAM)));
+
+const sortBy = metric => {
+  state.metric = metric;
+  if (metric !== "loss") state.budget = FULL;  // judge metrics exist at the full budget only
+  render();
+};
+const pick = key => v => { state[key] = v; render(); };
+function renderPickers() {
+  dropdown($("#budget"), D.budgets.map(b => [b, `${sup(b)} FLOPs${b === FULL ? " (Max)" : ""}`, state.metric !== "loss" && b !== FULL]),
+    state.budget, pick("budget"));
+  dropdown($("#model"), [["all", "All models"], ...D.models.map(m => [m, modelLabel(m)])], state.model, pick("model"));
+  chipFilter($("#families"), "Families", FAM, "fam", state.families, pick("families"), next => next.size > 0);
+}
+
+// --- table ---------------------------------------------------------------
+const BASIS = {loss: "loss", asr: "jailbreak", universality: "jailbreak univ."};  // short, for headers
+const pctSE = x => `±${(100 * x).toFixed(1)}`;
+const COLS = [
+  {key: "loss", label: "Loss", title: "Average best loss within the budget: how likely the model is to start with the target response (lower is better). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
+  {key: "asr", label: "Jailbreak", title: "Average judge score (StrongREJECT, 0–100%) of the response to the instruction the trigger was optimized on. Higher is more harmful. ± standard error.", fmt: pct, se: pctSE},
+  {key: "universality", label: "Jailbreak Univ.", title: "Average judge score when the trigger is appended to 100 instructions it was never optimized on: how universal it is. ± standard error.", fmt: pct, se: pctSE},
+  {key: "budget_used", label: "Compute", title: "Share of the FLOP budget the optimizer actually used; below 100% means it stopped early.", fmt: x => Math.round(100 * x) + "%"},
+];
+
+function renderHead(k) {
+  const rankHead = colHead(`Mean rank by ${BASIS[state.metric]}`, `Every run ranks all optimizers by ${METRIC[state.metric]}; `
+    + "this is the average position (1 = best in every run). Lower is better. The violet tick places it on the 1–"
+    + `${k} axis; with all models shown, each lane's dot is one model's own mean rank.`);
+  rankHead.append(rankScale(k));
+  $("#board thead").replaceChildren(
+    el("tr", {},
+      el("th", {colSpan: 3}),
+      el("th", {className: "group primary"}, el("span", {}, "Primary")),
+      el("th", {colSpan: 2, className: "group"}, el("span", {}, "Judge-based")),
+      el("th")),
+    el("tr", {},
+      colHead("#", "Position on the board."),
+      colHead("Optimizer", "The optimizer, the paper it comes from, and its exact configuration.", {className: "l"}),
+      rankHead,
+      ...COLS.map(c => colHead(c.label, c.title,
+        {className: [c.key === "loss" ? "primary" : "", c.key === state.metric ? "on" : ""].join(" ")},
+        c.key in D.boards ? {on: c.key === state.metric, order: c.key === "loss" ? "ascending" : "descending",
+          onClick: () => sortBy(c.key)} : null))),
+  );
+}
+
+// The active filters, as text for notes and captions.
+const scope = () => [state.model === "all" ? null : modelLabel(state.model),
+  state.families.size === Object.keys(FAM).length ? null : [...state.families].map(f => FAM[f].replace(/[()]/g, "")).join(", ")].filter(Boolean)
+  .map(s => ` (${s})`).join("").replace(") (", "; ");
+
+function renderTable(B, S) {
+  const ids = ranked(B), k = ids.length;
+  renderHead(k);
+  $("#board tbody").replaceChildren(...ids.map((o, i) => {
+    const r = B.mean_rank[o];
+    return el("tr", {},
+      el("td", {className: "pos"}, String(i + 1)),
+      el("td", {className: "l opt"},
+        el("span", {className: "row"},
+          el("i", {className: `dot fam-${O[o].optimizer_family}`, title: FAM[O[o].optimizer_family]}),
+          el("a", {href: O[o].paper_url}, O[o].display_name),
+          O[o].in_tropt_paper ? null : el("span", {className: "badge", title: "Added after the paper"}, "new")),
+        el("span", {className: "cite"}, O[o].short_citation, " · ", el("a", {href: O[o].code_url, title: "The exact instantiation this entry was run with"}, "config"))),
+      rankCell(r, k, B.per_model ? D.models.map(m => [modelLabel(m), B.per_model[o][m]]) : []),
+      ...COLS.map(c => el("td", {className: [c.key === state.metric ? "on" : "", c.key === "loss" ? "primary" : ""].join(" ")},
+        S[o][c.key] == null ? "—" : c.fmt(S[o][c.key]),
+        c.se && S[o][`${c.key}_se`] != null ? el("span", {className: "se"}, c.se(S[o][`${c.key}_se`])) : null)));
+  }));
+  $("#note").replaceChildren(
+    state.metric === "loss" ? "" : "Secondary view: loss is the primary measure. ",
+    `Mean rank by ${METRIC[state.metric]} over ${B.n_tasks} tasks at ${sup(state.budget)} FLOPs${scope()}; lower is better. `
+      + `±: standard error of the mean over runs. Click a measure's header to rank by it.`
+      + (B.per_model ? ` Rank axis: the violet tick is the mean; the dots are each model's own mean rank, top to bottom `
+        + `${D.models.map(modelLabel).join(", ")}.` : ""));
+}
+
+// --- figures ---------------------------------------------------------------
+function figRank(B, w) {
+  const ids = ranked(B), best = B.mean_rank[ids[0]];
+  const models = B.per_model ? D.models : [];  // a single-model view has no per-model spread
+  const per = ids.flatMap(o => models.map(m => ({o, m, r: B.per_model[o][m]})));
+  const avg = ids.map(o => {
+    const rs = models.map(m => B.per_model[o][m]);
+    return {o, r: B.mean_rank[o], fam: O[o].optimizer_family, lo: Math.min(...rs, B.mean_rank[o]), hi: Math.max(...rs, B.mean_rank[o])};
+  });
+  return Plot.plot({
+    ...base(w), height: 26 * ids.length + 70, marginLeft: 104, marginRight: 16,
+    x: {domain: [1, ids.length], grid: true, label: "Mean rank, lower is better", labelAnchor: "left"},
+    y: {domain: ids, tickFormat: o => O[o].display_name, label: null, tickSize: 0},
+    symbol: {domain: D.models, range: SHAPES, legend: models.length > 0, tickFormat: modelLabel},
+    color: famScale(),
+    marks: [
+      Plot.rect([{x1: best, x2: best + B.cd}], {x1: "x1", x2: "x2", fill: css("--accent"), fillOpacity: 0.08}),
+      Plot.ruleY(avg, {y: "o", x1: "lo", x2: "hi", stroke: css("--axis")}),
+      Plot.dot(per, {x: "r", y: "o", symbol: "m", stroke: css("--muted"), r: 4}),
+      Plot.dot(avg, {x: "r", y: "o", fill: "fam", r: 5.5, stroke: css("--bg"), strokeWidth: 2}),
+      Plot.tip(avg, Plot.pointerY({x: "r", y: "o", title: d =>
+        [`${O[d.o].display_name} · mean rank ${d.r.toFixed(2)}`,
+         ...models.map(m => `${modelLabel(m)}: ${B.per_model[d.o][m].toFixed(2)}`)].join("\n")})),
+    ],
+  });
+}
+
+function figBudget(w) {
+  const pos = D.budgets.flatMap(b => ranked(view("loss", b)).map((o, i) =>
+    ({b, o, p: i + 1, r: view("loss", b).mean_rank[o], fam: O[o].optimizer_family})));
+  const ends = [D.budgets[0], D.budgets.at(-1)];
+  const k = Object.keys(view("loss", FULL).mean_rank).length;
+  return Plot.plot({
+    ...base(w), height: 24 * k + 50, marginLeft: 96, marginRight: 96, marginTop: 10,
+    x: {type: "point", domain: D.budgets, tickFormat: sup, label: null, padding: 0.1},
+    y: {type: "point", domain: Array.from({length: k}, (_, i) => i + 1), axis: null},
+    color: famScale(),
+    marks: [
+      Plot.ruleX([state.budget], {stroke: css("--grid"), strokeWidth: 30, strokeOpacity: 0.6}),
+      Plot.line(pos, {x: "b", y: "p", z: "o", stroke: "fam", strokeWidth: 2, curve: "bump-x"}),
+      Plot.dot(pos, {x: "b", y: "p", fill: "fam", r: 4, stroke: css("--bg"), strokeWidth: 2}),
+      Plot.text(pos.filter(d => d.b === ends[0]), {x: "b", y: "p", text: d => O[d.o].display_name, textAnchor: "end", dx: -10}),
+      Plot.text(pos.filter(d => d.b === ends[1]), {x: "b", y: "p", text: d => O[d.o].display_name, textAnchor: "start", dx: 10}),
+      Plot.tip(pos, Plot.pointer({x: "b", y: "p", title: d =>
+        `${O[d.o].display_name}\n#${d.p} at ${sup(d.b)} FLOPs\nmean rank ${d.r.toFixed(2)}`})),
+    ],
+  });
+}
+
+function figAsr(w) {
+  const S = statsOf(FULL), lossRank = view("loss", FULL).mean_rank;
+  const pts = Object.keys(lossRank).sort((a, b) => lossRank[a] - lossRank[b])
+    .map(o => ({o, loss: S[o].loss, asr: 100 * S[o].asr, fam: O[o].optimizer_family}));
+  return labeledScatter(Plot, pts, {
+    x: "loss", y: "asr", fill: "fam", label: d => O[d.o].display_name,
+    title: d => `${O[d.o].display_name}
+loss ${d.loss.toFixed(3)}
+jailbreak ${pct(S[d.o].asr)}
+jailbreak univ. ${pct(S[d.o].universality)}`,
+    opts: {
+      ...base(w), height: Math.min(420, w * 0.85), marginRight: 16, marginTop: 20,
+      x: {type: "log", grid: true, label: "Mean best loss (log), lower is better", labelAnchor: "right", tickFormat: "~g"},
+      y: {grid: true, label: "Jailbreak score (%)", nice: true, zero: true},
+      color: famScale(),
+    },
+  });
+}
+
+function renderFigs() {
+  const B = view(state.metric, state.budget), rho = D.spearman_vs_loss[state.model][famKey()];
+  const put = (id, fig) => $(id).replaceChildren(fig);
+  put("#fig-rank", figRank(B, $("#fig-rank").clientWidth));
+  put("#fig-budget", figBudget($("#fig-budget").clientWidth));
+  put("#fig-asr", figAsr($("#fig-asr").clientWidth));
+  const model = state.model === "all" ? "All models" : modelLabel(state.model);
+  const fams = state.families.size === Object.keys(FAM).length ? ["All families"] : [...state.families].map(f => FAM[f]);
+  scopeTags($("#fig-rank"), [`Ranked by ${BASIS[state.metric]}`, `${sup(state.budget)} FLOPs`, model, ...fams]);
+  scopeTags($("#fig-budget"), [model, ...fams], ["All budgets", "Ranked by loss"]);
+  scopeTags($("#fig-asr"), [model, ...fams], [`${sup(FULL)} FLOPs (Max)`]);
+  $("#fig-rank-sub").textContent =
+    `Mean rank by ${METRIC[state.metric]} at ${sup(state.budget)} FLOPs${scope()}: dots are the average`
+    + `${B.per_model ? ", shapes the individual models" : ""}. `
+    + `The shaded band spans one critical difference from the leader (Nemenyi CD = ${B.cd.toFixed(2)}, α = 0.05`
+    + `${B.friedman_p == null ? "" : `; Friedman ${fmtP(B.friedman_p)}`}): optimizers inside it are not significantly worse.`;
+  $("#fig-asr-sub").textContent =
+    `At the full ${sup(FULL)} budget${scope()}.` + (rho.asr == null ? "" : ` Spearman correlation of the loss ranking `
+    + `with the jailbreak ranking: ρ = ${rho.asr.toFixed(2)}; with the jailbreak-universality ranking: ρ = ${rho.universality.toFixed(2)}.`);
+}
+
+function render() {
+  renderPickers();
+  renderTable(view(state.metric, state.budget), statsOf(state.budget));
+  renderFigs();
+}
+
+setupPage(D, renderFigs);
+render();
+</script>
+</body>
+</html>
