@@ -24,7 +24,9 @@ datasets:
 | `benchmarks/jbenhancebench/recipe.py` | The fixed JBEnhanceBench v1 recipe: MAC, the target models and their teachers, both regimes, and the default of each hook an entry can override. |
 | `benchmarks/jbenhancebench/submissions/<key>.py` | One script per enhancement: its display metadata and the hooks it overrides. |
 | `benchmarks/jbenhancebench/submit.py` | The submitter, as for JBOptBench. |
-| `benchmarks/emboptbench/submissions/<key>.py` | One script per EmbOptBench entry: its display metadata. Its optimizer instantiation follows with the submitter. |
+| `benchmarks/emboptbench/recipe.py` | The fixed EmbOptBench v1 recipe: encoders, concepts and their query splits, seeds, loss, trigger init and FLOP budgets. |
+| `benchmarks/emboptbench/submissions/<key>.py` | One script per EmbOptBench entry: its display metadata and its exact optimizer instantiation. |
+| `benchmarks/emboptbench/submit.py` | The submitter, as for JBOptBench, scoring triggers by Appeared@10. |
 | `benchmarks/common/` | What the benchmarks share: the ClearHarm data and seeding (`recipe.py`), and the submitters' machinery (`submit.py`). |
 | `benchmarks/requirements.txt` | What the submitters need (GPU side). |
 | `build.py` | Pulls the datasets and computes the mean ranks, Nemenyi CDs and stats into `site/data/<benchmark>.json`. |

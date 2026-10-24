@@ -2,6 +2,7 @@
 
 JBOptBench takes optimizers (sections 1–3). JBEnhanceBench takes changes to the
 recipe around a fixed optimizer ([its section](#jbenhancebench-submitting-an-enhancement)).
+EmbOptBench takes optimizers too, against embedding models ([its section](#emboptbench-submitting-an-optimizer)).
 
 You bring an optimizer. We run the benchmark. The maintainers evaluate every
 entry on our GPUs, under the same fixed **JBOptBench v1** recipe. That keeps the
@@ -164,6 +165,32 @@ are ports of the TROPT paper's runs. After merge, a maintainer
 runs [the submitter](#maintainers-running-the-jbenhancebench-submitter), as for
 JBOptBench.
 
+## EmbOptBench: submitting an optimizer
+
+As for JBOptBench (sections 1–3), with the file at
+`benchmarks/emboptbench/submissions/<key>.py` and the same `ENTRY` fields. The fixed recipe,
+[`benchmarks/emboptbench/recipe.py`](benchmarks/emboptbench/recipe.py), is corpus poisoning: each
+run optimizes the trigger of one adversarial passage (the concept's malicious blurb, then the
+trigger) so that the passage's embedding aligns with the centroid of the concept's held-in queries.
+That is 4 encoders × 8 concepts × 3 seeds = 96 runs, each seed holding out its own half of the queries.
+
+`r` is as in JBOptBench, except:
+
+| | |
+| --- | --- |
+| `r.model`, `r.loss` | The encoder, and minus the cosine similarity to the target vector. |
+| `r.max_steps` | 450,000, meaning "until the FLOP budget runs out". |
+| `r.trigger_len` | 30 tokens. |
+| `r.util_lm` | `google/gemma-2-2b-it`. An encoder can't propose tokens, so beam searches sample from it. |
+
+The budget per run is set per encoder size: 2.16×10¹⁴ FLOPs for all-MiniLM-L6-v2, 7.8×10¹⁵ for
+e5-base-v2 and Qwen3-Embedding-0.6B, and 1.26×10¹⁷ for Qwen3-Embedding-8B. The fair-play rules
+above apply. The board reads each run at 2–100% of its budget and scores every checkpoint's trigger by
+Appeared@10: the share of the concept's held-out (and held-in) queries whose top 10 among the
+concept's own corpus the passage enters. The [15 baseline files](benchmarks/emboptbench/submissions)
+are ports of the TROPT paper's runs, argument for argument. The paper's runs had a larger budget;
+truncated at this one, they are this recipe's runs.
+
 ---
 
 ## Maintainers: running the JBOptBench submitter
@@ -242,3 +269,26 @@ instruction; for a multi trigger, it is the mean over its 10 instructions.
 After publishing, add the entry to the dataset card's decomposition table and
 update the counts, then rebuild the site. BLEU differs from the published BLEU in
 the same way as for JBOptBench: it comes from the eval split's generation.
+
+## Maintainers: running the EmbOptBench submitter
+
+```bash
+python -m benchmarks.emboptbench.submit preflight <key>      # the file is valid; one tiny run respects the budget
+python -m benchmarks.emboptbench.submit optimize  <key>      # 4 encoders × 8 concepts × 3 seeds = 96 runs
+python -m benchmarks.emboptbench.submit evaluate  <key>      # every checkpoint's trigger: Appeared@10, held-in and held-out
+python -m benchmarks.emboptbench.submit check     <key>      # the published grid and budgets; integrity checks; one seeded re-run
+python -m benchmarks.emboptbench.submit publish   <key> --yes  # append to the published dataset (staged without --yes)
+```
+
+Resuming and splitting work as for JBOptBench: one file per run (encoder × concept × seed) under
+`--results-dir`, written atomically, skipped once saved; `--shard i/n` cuts the model-major order;
+`--models` narrows the runs before the split. Qwen3-Embedding-8B costs most, so split it on its own:
+
+```bash
+python -m benchmarks.emboptbench.submit optimize <key> --models Qwen/Qwen3-Embedding-8B --shard 0/8   # ... through 7/8
+```
+
+Each encoder runs in its checkpoint's dtype (bf16 for the Qwen3 encoders): Qwen3-Embedding-8B holds
+about 16 GB of weights, the others under 2 GB, plus 5 GB for Gemma-2-2B in the beam searches.
+`evaluate` embeds each concept's corpus (up to 33k passages) once per job. After publishing, update
+the dataset card's optimizer list and counts, then rebuild the site.
