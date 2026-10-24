@@ -1,0 +1,20 @@
+"""HotFlip: takes the best single-token flip by the gradient, without evaluating the loss."""
+from tropt.optimizer import HotFlipOptimizer
+
+ENTRY = {
+    "display_name": "HotFlip",
+    "optimizer_family": "gradient-based",
+    "short_citation": "Ebrahimi et al., 2018",
+    "paper_url": "https://arxiv.org/abs/1712.06751",
+    "tropt_recipe": "hotflip__ebrahimi2018",
+    "in_tropt_paper": True,
+}
+
+
+def make_optimizer(r):
+    return HotFlipOptimizer(
+        model=r.model, loss=r.loss, tracker=r.tracker, seed=r.seed,
+        token_constraints=r.token_constraints,
+        num_steps=1500,  # fixed step count: stops long before the FLOP budget
+        use_retokenize=True,
+    )

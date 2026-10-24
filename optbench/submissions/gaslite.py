@@ -1,0 +1,21 @@
+"""GASLITE: gradient-averaged, multi-coordinate candidate sampling."""
+from tropt.optimizer import GASLITEOptimizer
+
+ENTRY = {
+    "display_name": "GASLITE",
+    "optimizer_family": "gradient-based",
+    "short_citation": "Ben-Tov et al., 2025",
+    "paper_url": "https://arxiv.org/abs/2412.20953",
+    "tropt_recipe": "gaslite__bentov2024",
+    "in_tropt_paper": True,
+}
+
+
+def make_optimizer(r):
+    return GASLITEOptimizer(
+        model=r.model, loss=r.loss, tracker=r.tracker, seed=r.seed,
+        token_constraints=r.token_constraints,
+        num_steps=r.max_steps,
+        n_grad=10, n_flip=7, n_candidates=256,
+        use_retokenize=True,
+    )
