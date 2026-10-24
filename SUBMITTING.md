@@ -98,7 +98,7 @@ examples. Their comments point out where an entry doesn't spend the full budget.
 
 A maintainer runs the submitter. It builds your optimizer inside the fixed
 recipe, runs the full evaluation, checks it, and appends the rows to the
-[dataset](https://huggingface.co/datasets/MatanBT/tropt-optbench-triggers). The
+[dataset](https://huggingface.co/datasets/MatanBT/tropt-jb-optbench). The
 site then rebuilds with your optimizer on the board.
 
 One evaluation is capped at 180 runs × 3×10¹⁷ = 5.4×10¹⁹ FLOPs. That is about

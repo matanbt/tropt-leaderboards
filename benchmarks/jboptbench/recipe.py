@@ -17,7 +17,7 @@ from tropt.tracker import DictTracker
 from benchmarks.common.recipe import DEVICE, clearharm, optimization_ids, seed_run, target_for
 
 VERSION = "v1"
-PUBLISHED_DATASET = "MatanBT/tropt-optbench-triggers"  # where results are published
+PUBLISHED_DATASET = "MatanBT/tropt-jb-optbench"  # where results are published
 
 MODELS = [
     "Qwen/Qwen3-8B",

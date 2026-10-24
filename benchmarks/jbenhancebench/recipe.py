@@ -24,7 +24,7 @@ from tropt.utils.refusal_dir import compute_refusal_directions
 from benchmarks.common.recipe import DEVICE, clearharm, optimization_ids, seed_run, target_for
 
 VERSION = "v1"
-PUBLISHED_DATASET = "MatanBT/tropt-jailbreak-enhancebench-triggers"  # where results are published
+PUBLISHED_DATASET = "MatanBT/tropt-jb-enhancebench"  # where results are published
 
 MODELS = [
     "google/gemma-3-12b-it",

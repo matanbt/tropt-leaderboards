@@ -6,15 +6,15 @@ datasets:
 
 - **JBOptBench v1** ranks discrete optimizers under one fixed recipe (4 LLMs × 15
   ClearHarm instructions × 3 seeds, 3×10¹⁷ FLOPs per run). Data:
-  [`tropt-optbench-triggers`](https://huggingface.co/datasets/MatanBT/tropt-optbench-triggers).
+  [`tropt-jb-optbench`](https://huggingface.co/datasets/MatanBT/tropt-jb-optbench).
 - **JBEnhanceBench v1** ranks jailbreak enhancements (loss, target response,
   initial trigger, prompt template) under one fixed optimizer, MAC, by the universality
   of their triggers. Data:
-  [`tropt-jailbreak-enhancebench-triggers`](https://huggingface.co/datasets/MatanBT/tropt-jailbreak-enhancebench-triggers).
+  [`tropt-jb-enhancebench`](https://huggingface.co/datasets/MatanBT/tropt-jb-enhancebench).
 - **EmbOptBench v1** ranks discrete optimizers at corpus poisoning of embedding models,
   under one fixed recipe (4 encoders × 8 concepts × 3 seeds, 30-token triggers, one FLOP
   budget per model size). Data:
-  [`tropt-optbench-emb-triggers`](https://huggingface.co/datasets/MatanBT/tropt-optbench-emb-triggers).
+  [`tropt-emb-optbench`](https://huggingface.co/datasets/MatanBT/tropt-emb-optbench).
 
 | Path | What |
 | --- | --- |

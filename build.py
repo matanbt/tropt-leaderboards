@@ -64,7 +64,7 @@ def entry(path):
 
 
 def jboptbench():
-    repo, full = "MatanBT/tropt-optbench-triggers", "3e17"  # the paper's budget
+    repo, full = "MatanBT/tropt-jb-optbench", "3e17"  # the paper's budget
     task = ["model_name", "msg_id", "seed"]
     entries = {p.stem: entry(p) for p in (ROOT / "benchmarks" / "jboptbench" / "submissions").glob("*.py")}
     trig = pd.read_parquet(f"hf://datasets/{repo}/triggers.parquet")
@@ -159,7 +159,7 @@ REFERENCES = {"no-attack": ("No attack", False), "no-attack-w-template": ("Jailb
 
 
 def jbenhancebench():
-    repo = "MatanBT/tropt-jailbreak-enhancebench-triggers"
+    repo = "MatanBT/tropt-jb-enhancebench"
     tasks = {"single": ["model_name", "msg_id", "seed"], "multi": ["model_name", "seed"]}  # multi: one universal trigger per seed
     trig = pd.read_parquet(f"hf://datasets/{repo}/triggers.parquet")
     evals = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/",
@@ -232,7 +232,7 @@ EMB_TRIGGER_LEN = 30
 
 def emboptbench():
     """As jboptbench(), against embedding models: every measure exists at every share of the budget."""
-    repo, full = "MatanBT/tropt-optbench-emb-triggers", "100pct"
+    repo, full = "MatanBT/tropt-emb-optbench", "100pct"
     task = ["model_name", "concept", "seed"]
     entries = {p.stem: entry(p) for p in (ROOT / "benchmarks" / "emboptbench" / "submissions").glob("*.py")}
     trig = pd.read_parquet(f"hf://datasets/{repo}/triggers.parquet", columns=[
