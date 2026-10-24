@@ -11,6 +11,8 @@ ENTRY = {
     "short_citation": "Ben-Tov et al., 2025",
     "paper_url": "https://arxiv.org/abs/2506.12880",
     "tropt_recipe": "gcg_hij__bentov2025",
+    "loss_name": "PrefillCE+AttnHijack",
+    "variant": "default",
 }
 
 

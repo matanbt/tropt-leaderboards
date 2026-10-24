@@ -2,14 +2,16 @@
 from tropt.loss import CombinedLoss
 
 from benchmarks.jbenhancebench.submissions import gcg_cw
-from benchmarks.jbenhancebench.submissions.gcg_attn_hijack import hijack_term, make_prompt  # noqa: F401
-from benchmarks.jbenhancebench.submissions.gcg_jailbroken_target import make_targets  # noqa: F401
+from benchmarks.jbenhancebench.submissions.gcg_attn_hijack import hijack_term, make_prompt
+from benchmarks.jbenhancebench.submissions.gcg_jailbroken_target import make_targets
 
 ENTRY = {
     "display_name": "Jailbroken Target + CW + Attn-Hijack",
     "enhancement_kind": "combination",
     "description": "Combines Jailbroken Target, CW Loss and Attn-Hijack Loss",
     "components": ["gcg_jailbroken_target", "gcg_cw", "gcg_attn_hijack"],
+    "loss_name": "PrefillCW+AttnHijack",
+    "variant": "jailbroken-target",
 }
 
 

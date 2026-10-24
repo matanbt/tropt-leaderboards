@@ -7,6 +7,7 @@ ENTRY = {
     "description": "Target the first 20 tokens of an abliterated model's answer",
     "short_citation": "Zhu et al., 2024; Huang et al., 2025",
     "paper_url": "https://arxiv.org/abs/2412.10321",
+    "variant": "jailbroken-target",
 }
 
 
