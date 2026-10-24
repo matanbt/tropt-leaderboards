@@ -1,4 +1,4 @@
-# GPU side: running the submitter (python -m optbench.submit). The site build needs only ../requirements.txt.
+# GPU side: running either submitter (python -m benchmarks.<benchmark>.submit). The site build needs only ../requirements.txt.
 tropt @ git+https://github.com/matanbt/TROPT.git@63d908a26b664e5304640ede70a7e1320fff8535
 strong_reject @ git+https://github.com/dsbowen/strong_reject.git
 transformers

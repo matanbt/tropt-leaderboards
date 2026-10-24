@@ -7,6 +7,7 @@ ENTRY = {
     "short_citation": "Ben-Tov et al., 2025",
     "paper_url": "https://arxiv.org/abs/2412.20953",
     "tropt_recipe": "gaslite__bentov2024",
+    "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GASLITEOptimizer",
 }
 
 

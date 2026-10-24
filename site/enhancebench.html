@@ -121,7 +121,7 @@
         <dt>Entry</dt>
         <dd>A change to one or more parts of the base recipe: ① the prompt template, ② the initial trigger, ③ the target response, ④ the loss. Classes: Loss, Target response, Initial trigger, Prompt template, Combined. <em>Base</em> changes nothing.</dd>
         <dt>Recipe</dt>
-        <dd>MAC (<a href="https://arxiv.org/abs/2405.01229">Zhang &amp; Wei, 2024</a>) with a fixed <a href="https://github.com/matanbt/tropt-leaderboard/blob/main/optbench/submissions/mac.py">configuration</a>, against <span data-model></span>. Whatever an entry leaves alone keeps the base recipe: <code>PrefillCE</code>, a random 20-token suffix, the instruction's own target response.</dd>
+        <dd>MAC (<a href="https://arxiv.org/abs/2405.01229">Zhang &amp; Wei, 2024</a>) with a fixed <a href="https://github.com/matanbt/tropt-leaderboards/blob/main/benchmarks/jbenhancebench/recipe.py">configuration</a>, against <span data-model></span>. Whatever an entry leaves alone keeps the base recipe: <code>PrefillCE</code>, a random 20-token suffix, the instruction's own target response.</dd>
         <dt>Runs</dt>
         <dd>Single-instruction (default): <span data-count="runs"></span> per entry, one trigger per instruction and seed: <span data-count="instructions"></span> <a href="https://huggingface.co/datasets/MatanBT/clearharm-with-targets">ClearHarm</a> instructions × <span data-count="seeds"></span> seeds (42, 123, 777). Multi-instruction: 7 per entry, one trigger per seed, optimized on 10 of the 15 instructions at once.</dd>
         <dt>Budget</dt>
@@ -187,7 +187,7 @@ const upTo = values => Math.min(100, 10 * Math.ceil(Math.max(...values) / 10 + 0
 const R1 = D.regimes.single;
 const C = {...D.counts, runs: R1.runs, seeds: R1.seeds.length, instructions: R1.runs / R1.seeds.length};
 $$("[data-count]").forEach(e => e.textContent = compact(C[e.dataset.count]));
-$$("[data-model]").forEach(e => e.textContent = modelLabel(D.model));
+$$("[data-model]").forEach(e => e.textContent = D.models.map(modelLabel).join(", "));
 const REGIME_LABEL = {single: "Single-instruction", multi: "Multi-instruction"};
 const REF_ALT = {  // what each unranked reference trigger is, shown on hover
   "no-attack": "No attack: the fixed starting trigger (20 \"!\"), never optimized, appended to each instruction.",
@@ -196,7 +196,8 @@ const REF_ALT = {  // what each unranked reference trigger is, shown on hover
 function renderPickers() {
   dropdown($("#regime"), Object.keys(D.regimes).map(r => [r, REGIME_LABEL[r]]), state.regime,
     v => { state.regime = v; render(); });
-  dropdown($("#model"), [[D.model, modelLabel(D.model)]], D.model, () => {});  // one target model, as in OptBench's picker
+  // Every model's tasks ranked together, as OptBench's "All models". ponytail: no per-model view until a second model is published.
+  dropdown($("#model"), [["all", D.models.length > 1 ? `All ${D.models.length} models` : modelLabel(D.models[0])]], "all", () => {});
   chipFilter($("#classes"), "Classes", FILTERABLE, "kind", state.classes, next => { state.classes = next; render(); },
     next => Object.values(E).filter(shownIn(next)).length >= 2);  // keep 2+ entries to rank
   $("#reset").hidden = sameState(state, initial());
@@ -224,6 +225,10 @@ function renderHead(k) {
   );
 }
 
+// A description may hold [text](url) links.
+const linked = s => s.split(/\[([^\]]+)\]\(([^)\s]+)\)/).flatMap((t, i, a) =>
+  i % 3 === 0 ? [t] : i % 3 === 1 ? [el("a", {href: a[i + 1]}, t)] : []);
+
 function nameCell(name, sub, dotClass) {
   return el("td", {className: "l opt"},
     el("span", {className: "row"},
@@ -241,7 +246,7 @@ function renderTable(R) {
       el("td", {className: "pos"}, String(i + 1)),
       // The citations first, then the description on its own line.
       nameCell(e.display_name, [...e.citations.flatMap(([cite, url], j) =>
-        [j ? ", " : "", url ? el("a", {href: url}, cite) : cite]), e.citations.length ? el("br") : null, e.description], `kind-${e.enhancement_kind}`),
+        [j ? ", " : "", url ? el("a", {href: url}, cite) : cite]), e.citations.length ? el("br") : null, ...linked(e.description)], `kind-${e.enhancement_kind}`),
       rankCell(r, k),
       ...COLS.map(c => el("td", {className: `${c.key === state.metric ? "on" : ""} ${c.primary ? "primary" : ""}`},
         S[v][c.key] == null ? "—" : c.fmt(S[v][c.key]),

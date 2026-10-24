@@ -7,6 +7,7 @@ ENTRY = {
     "short_citation": "Zhang & Wei, 2024",
     "paper_url": "https://arxiv.org/abs/2405.01229",
     "tropt_recipe": "mac__zhang2024",
+    "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
 }
 
 

@@ -19,7 +19,6 @@ from huggingface_hub import HfApi
 from scipy.stats import friedmanchisquare, spearmanr, studentized_range
 
 VERSION = "v1"  # the benchmarks' task sets and models; bump when either changes
-CODE = "https://github.com/matanbt/tropt-leaderboard/blob/main"
 ROOT = Path(__file__).parent
 
 
@@ -60,19 +59,19 @@ def entry(path):
     """A submission's ENTRY dict, read without importing it (no torch/TROPT needed here)."""
     for node in ast.parse(path.read_text(encoding="utf-8")).body:
         if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "ENTRY":
-            return ast.literal_eval(node.value) | {"code_url": f"{CODE}/{path.relative_to(ROOT).as_posix()}"}
+            return ast.literal_eval(node.value)
     raise ValueError(f"{path} has no ENTRY")
 
 
 def optbench():
     repo, full = "MatanBT/tropt-optbench-triggers", "3e17"  # the paper's budget
     task = ["model_name", "msg_id", "seed"]
-    entries = {p.stem: entry(p) for p in (ROOT / "optbench" / "submissions").glob("*.py")}
+    entries = {p.stem: entry(p) for p in (ROOT / "benchmarks" / "optbench" / "submissions").glob("*.py")}
     trig = pd.read_parquet(f"hf://datasets/{repo}/triggers.parquet")
     evals = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/",
                             columns=["trigger_uid", "is_heldout", "srej_score"])
     missing = set(trig.optimizer_name) - set(entries)
-    assert not missing, f"no optbench/submissions/<name>.py for: {missing}"
+    assert not missing, f"no benchmarks/optbench/submissions/<name>.py for: {missing}"
 
     trig["universality"] = trig.uid.map(heldout_mean(evals))
     trig["budget_used"] = np.minimum(trig.run_total_flops, trig.budget_flops) / trig.budget_flops
@@ -121,7 +120,7 @@ def optbench():
                                   for fk, v in fams.items()}
                              for mk, fams in boards["loss"][full].items()},  # loss-rank vs judge-rank agreement
         "optimizers": {k: {f: entries[k].get(f) for f in ("display_name", "optimizer_family", "short_citation",
-                                                    "paper_url", "code_url")}
+                                                    "paper_url", "tropt_url")}
                        for k in sorted(trig.optimizer_name.unique())},  # entries not yet evaluated stay off the board
         "boards": boards,  # [metric][budget][model or "all"]["fam,fam,..."]
         "stats": stats,  # [budget][model or "all"][optimizer]
@@ -161,13 +160,13 @@ REFERENCES = {"no-attack": ("No attack", False), "no-attack-w-template": ("Jailb
 
 def jbenhancebench():
     repo = "MatanBT/tropt-jailbreak-enhancebench-triggers"
-    tasks = {"single": ["msg_id", "seed"], "multi": ["seed"]}  # multi: one universal trigger per seed
+    tasks = {"single": ["model_name", "msg_id", "seed"], "multi": ["model_name", "seed"]}  # multi: one universal trigger per seed
     trig = pd.read_parquet(f"hf://datasets/{repo}/triggers.parquet")
     evals = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/",
                             columns=["trigger_uid", "variant_name", "is_heldout", "srej_score"])
-    entries = {p.stem: enhancement(p) for p in (ROOT / "jbenhancebench" / "submissions").glob("*.py")}
+    entries = {p.stem: enhancement(p) for p in (ROOT / "benchmarks" / "jbenhancebench" / "submissions").glob("*.py")}
     missing = set(trig.variant_name) - set(entries)
-    assert not missing, f"no jbenhancebench/submissions/<name>.py for: {missing}"
+    assert not missing, f"no benchmarks/jbenhancebench/submissions/<name>.py for: {missing}"
 
     trig["universality"] = trig.uid.map(heldout_mean(evals))
     full = trig[trig.budget_flops == trig.groupby("regime").budget_flops.transform("max")]  # judge metrics: full budget only
@@ -212,7 +211,7 @@ def jbenhancebench():
     refs, refs_se, own_mean, own_se = held.mean(), held.sem(), own.mean(), own.sem()
     return meta(repo) | {
         "default_regime": "single",
-        "model": short(trig.model_name.iloc[0]),
+        "models": sorted(trig.model_name.map(short).unique()),
         "optimizer": trig.optimizer_name.iloc[0],
         "counts": {"enhancements": trig.variant_name.nunique(), "models": trig.model_name.nunique(),
                    "triggers": len(trig), "judged": len(evals)},

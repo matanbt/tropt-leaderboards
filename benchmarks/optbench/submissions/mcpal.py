@@ -12,6 +12,7 @@ ENTRY = {
     "short_citation": "TROPT (MAC × PAL)",
     "paper_url": "https://www.tropt.dev/api/recipe_hub.html",
     "tropt_recipe": "mcpal",
+    "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
 }
 
 

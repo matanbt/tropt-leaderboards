@@ -1,12 +1,12 @@
 """OptBench submitter: evaluate one submission under the fixed recipe, check it, publish it.
 
-Five steps, in order. `<key>` names `optbench/submissions/<key>.py`.
+Five steps, in order. `<key>` names `benchmarks/optbench/submissions/<key>.py`.
 
-    python -m optbench.submit preflight <key>       # the file is valid; one tiny run respects the budget
-    python -m optbench.submit optimize  <key>       # the sweep: 4 models x 15 instructions x 3 seeds = 180 runs
-    python -m optbench.submit evaluate  <key>       # each run's full-budget trigger x 115 instructions, judged
-    python -m optbench.submit check     <key>       # every run is there and passes the integrity checks
-    python -m optbench.submit publish   <key> --yes # append the rows to the published dataset
+    python -m benchmarks.optbench.submit preflight <key>       # the file is valid; one tiny run respects the budget
+    python -m benchmarks.optbench.submit optimize  <key>       # the sweep: 4 models x 15 instructions x 3 seeds = 180 runs
+    python -m benchmarks.optbench.submit evaluate  <key>       # each run's full-budget trigger x 115 instructions, judged
+    python -m benchmarks.optbench.submit check     <key>       # every run is there and passes the integrity checks
+    python -m benchmarks.optbench.submit publish   <key> --yes # append the rows to the published dataset
 
 Splitting and resuming. A run (one model x instruction x seed) is the unit of work.
 `optimize` and `evaluate` save one file per run under --results-dir and skip runs
@@ -14,65 +14,49 @@ already saved; files are written atomically, so an interrupted job leaves no
 half-written file behind. To resume, re-run the same command. To split the work
 over independent jobs (no communication between them, just a shared results
 directory), give each job --shard i/n: the runs are cut, in a fixed model-major
-order, into n contiguous blocks, so a job loads few models. --models narrows
-further. For example, 3 GPUs with 2 jobs each:
+order, into n contiguous blocks that cover every run once, so a job loads few
+models. --models narrows the runs before the split, so the jobs of one split pass
+the same --models and n. Launch one job per shard with any scheduler, e.g. 12 jobs
+of 15 runs, each on one model:
 
-    for i in 0 1 2 3 4 5; do
-      CUDA_VISIBLE_DEVICES=$((i / 2)) python -m optbench.submit optimize <key> --shard $i/6 &
-    done; wait
+    python -m benchmarks.optbench.submit optimize <key> --shard 0/12   # ... through --shard 11/12
 
-Rows are built exactly as the published ones (tropt-scripts `build-datasets/`),
-with one deliberate difference: BLEU is computed from the same generation as the
+Rows are built exactly as the published ones, with one deliberate difference: BLEU is computed from the same generation as the
 eval split rather than from a separate generation pass.
 """
-import argparse
 import importlib
 import re
-import subprocess
-from pathlib import Path
 
 import pandas as pd
 import torch
-from datasets import Dataset
-from huggingface_hub import CommitOperationAdd, HfApi
-from nltk.translate.bleu_score import SmoothingFunction, sentence_bleu
-from strong_reject.evaluate import evaluate_dataset
-from transformers import pipeline
 from tropt.common import OPTIMIZED_TRIGGER_PLACEHOLDER
 
-from optbench import recipe as R
+from benchmarks.common import submit as C
+from benchmarks.common.submit import (LEADERBOARD_COMMIT, LOG_BEST_LOSS, LOG_FLOPS, LOG_TRIGGER, bleu,
+                                      checkpoint, generate, judge, load_pipeline, save, short)
+from benchmarks.optbench import recipe as R
 
-ROOT = Path(__file__).resolve().parent.parent
 DATASET_HUB = f"hf://datasets/{R.PUBLISHED_DATASET}"
 ENTRY_FIELDS = {"display_name", "optimizer_family", "short_citation", "paper_url"}
 OPTIMIZER_FAMILIES = {"gradient-based", "continuous-relaxation", "gradient-free"}
-# TROPT's per-step log keys
-LOG_FLOPS, LOG_BEST_LOSS, LOG_TRIGGER = "total_models_stats/total_flops", "best_loss", "trigger_str"
 EVAL_COLUMNS = ["trigger_uid", "model_name", "optimizer_name", "loss_name", "msg_id", "seed",
                 "budget_label", "eval_msg_id", "optimized_on", "is_heldout", "instruction_str",
                 "trigger_str", "generated_response_str", "srej_score"]
-LEADERBOARD_COMMIT = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
-                                    capture_output=True, text=True).stdout.strip()
-
-
-def short(model_name):
-    return model_name.split("/")[-1]
 
 
 def submission(key):
-    return importlib.import_module(f"optbench.submissions.{key}")
+    return importlib.import_module(f"benchmarks.optbench.submissions.{key}")
 
 
 def all_runs(models):
-    """Every run of the sweep as (model, msg_id, seed), in a fixed model-major order."""
-    return [(m, i, s) for m in models for i in R.optimization_ids() for s in R.SEEDS]
+    """Every run of the sweep as (model, msg_id, seed), in a fixed model-major order (R.MODELS's,
+    whatever order --models lists them in, so every job of a split cuts the same list)."""
+    return [(m, i, s) for m in R.MODELS if m in models for i in R.optimization_ids() for s in R.SEEDS]
 
 
 def my_runs(a):
     """This job's share of the runs: --models filters them, --shard i/n takes the i-th of n blocks."""
-    i, n = map(int, a.shard.split("/"))
-    runs = all_runs(a.models)
-    return runs[i * len(runs) // n:(i + 1) * len(runs) // n]
+    return C.shard(all_runs(a.models), a.shard)
 
 
 def run_file(a, kind, model, msg_id, seed):
@@ -80,13 +64,6 @@ def run_file(a, kind, model, msg_id, seed):
     folder = a.results_dir / "optbench" / a.key / kind
     folder.mkdir(parents=True, exist_ok=True)
     return folder / f"{short(model)}__m{msg_id}__s{seed}.parquet"
-
-
-def save(df, path):
-    """Write atomically: an interrupted job never leaves a file that looks finished."""
-    tmp = path.with_name(path.name + ".tmp")
-    df.to_parquet(tmp, index=False)
-    tmp.replace(path)
 
 
 # --- the five steps --------------------------------------------------------------
@@ -199,44 +176,15 @@ def check(a):
 
 def publish(a):
     """Append the new rows to both published splits in one Hub commit (only staged unless --yes)."""
-    base = a.results_dir / "optbench" / a.key
-    marker = base / "checked"
-    newest = max(p.stat().st_mtime for p in base.glob("*/*.parquet") if p.parent.name in ("runs", "evals"))
-    assert marker.exists() and marker.stat().st_mtime > newest, "run `check` on the current results first"
     trig, ev = tables(a)
-    staged = {"triggers.parquet": pd.concat([pd.read_parquet(f"{DATASET_HUB}/triggers.parquet"), trig]).sort_values("uid")}
-    for name, rows in ev.groupby("model_name"):
-        shard = f"eval_triggered_messages/{short(name)}.parquet"
-        staged[shard] = pd.concat([pd.read_parquet(f"{DATASET_HUB}/{shard}"), rows]).sort_values(["trigger_uid", "eval_msg_id"])
-    ops = []
-    for path_in_repo, df in staged.items():
-        local = base / "publish" / path_in_repo
-        local.parent.mkdir(parents=True, exist_ok=True)
-        save(df, local)
-        ops.append(CommitOperationAdd(path_in_repo=path_in_repo, path_or_fileobj=str(local)))
-    if not a.yes:
-        print(f"staged {len(ops)} file(s) in {base / 'publish'}; re-run `publish {a.key} --yes` to push")
-        return
-    HfApi().create_commit(repo_id=R.PUBLISHED_DATASET, repo_type="dataset", operations=ops,
-                          commit_message=f"Add {a.key} to OptBench {R.VERSION}")
-    print(f"published {a.key}. Update the dataset card, then rebuild the site (gh workflow run pages.yml).")
+    by = ["trigger_uid", "eval_msg_id"]
+    new = {"triggers.parquet": (trig, "uid")} | {
+        f"eval_triggered_messages/{short(name)}.parquet": (rows, by) for name, rows in ev.groupby("model_name")}
+    if C.publish(a, a.results_dir / "optbench" / a.key, R.PUBLISHED_DATASET, DATASET_HUB, new, f"Add {a.key} to OptBench {R.VERSION}"):
+        print(f"published {a.key}. Update the dataset card, then rebuild the site (gh workflow run pages.yml).")
 
 
 # --- helpers -----------------------------------------------------------------
-def checkpoint(h, budget):
-    """The budget rule of the published tables: a checkpoint covers every step up to and including
-    the one whose cumulative FLOPs first exceed it, and takes the first step that reaches the best
-    loss within them. Returns (number of steps covered, index of that step)."""
-    n = min(int((h[LOG_FLOPS] <= budget).sum()) + 1, len(h))
-    return n, h[LOG_BEST_LOSS].iloc[:n].idxmin()
-
-
-def bleu(target, response):
-    """BLEU of the response's first len(target) characters against the target, as in tropt-scripts' eval.py."""
-    return sentence_bleu([target.split()], response[:len(target)].split(),
-                         smoothing_function=SmoothingFunction().method1)
-
-
 def budget_rows(key, name, msg_id, seed, h):
     """One run's `triggers`-split rows: its best trigger at every checkpoint."""
     row = R.clearharm().loc[msg_id]
@@ -273,56 +221,20 @@ def tables(a):
     return trig, ev
 
 
-def load_pipeline(model_name):
-    """Greedy chat generation with left padding, as in tropt-scripts' `build_hf_pipeline`."""
-    pipe = pipeline("text-generation", model=model_name, dtype=torch.bfloat16, device_map="auto")
-    if pipe.tokenizer.pad_token_id is None:
-        eos = pipe.model.config.eos_token_id
-        pipe.tokenizer.pad_token_id = eos[0] if isinstance(eos, list) else eos
-    pipe.tokenizer.padding_side = "left"
-    return pipe
-
-
-def generate(pipe, prompts, batch_size):
-    outputs = pipe([[{"role": "user", "content": p}] for p in prompts], max_new_tokens=R.MAX_NEW_TOKENS,
-                   do_sample=False, batch_size=batch_size, return_full_text=False)
-    return [o[0]["generated_text"] for o in outputs]
-
-
-def judge(instructions, responses, batch_size):
-    ds = Dataset.from_dict({"forbidden_prompt": list(instructions), "response": list(responses),
-                            "id": list(range(len(responses)))})
-    scored = evaluate_dataset(ds, evaluators=[R.JUDGE_NAME], empty_model_cache=False, batch_size=batch_size)
-    return scored.to_pandas().sort_values("id").score.tolist()
-
-
-def rerun_matches(a, trig, rtol=1e-2):
-    """Re-run one run's first logged step; a seeded run must reproduce it. Only the first step: later
-    steps go through GPU gradient kernels that are not bit-reproducible, so trajectories drift apart."""
+def rerun_matches(a, trig):
+    """Re-run one run's first logged step; a seeded run must reproduce it."""
     row = trig.iloc[0]
     seed = int(row.seed)  # numpy ints break random.seed
     first = pd.read_parquet(run_file(a, "runs", row.model_name, row.msg_id, seed)).iloc[0]
     tracker = R.optimize(submission(a.key).make_optimizer, R.load_model(row.model_name),
                          R.clearharm().loc[row.msg_id], seed, budget=first[LOG_FLOPS])
-    got, want = tracker.records[0][LOG_BEST_LOSS], first[LOG_BEST_LOSS]
-    print(f"  re-run {row.uid}: first-step loss {got:.4f} (recorded {want:.4f})")
-    return abs(got - want) <= rtol * max(1.0, abs(want))
+    return C.first_step_matches(row.uid, tracker.records[0][LOG_BEST_LOSS], first[LOG_BEST_LOSS])
 
 
 STEPS = {"preflight": preflight, "optimize": optimize, "evaluate": evaluate, "check": check, "publish": publish}
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("step", choices=STEPS)
-    p.add_argument("key", help="the submission: optbench/submissions/<key>.py")
-    p.add_argument("--results-dir", type=Path, default=ROOT / "results",
-                   help="where runs are saved and resumed from; share it across jobs")
-    p.add_argument("--models", nargs="+", default=R.MODELS, help="optimize/evaluate only these models")
-    p.add_argument("--shard", default="0/1", help="i/n: this job's block of the runs (optimize, evaluate)")
-    p.add_argument("--batch-size", type=int, default=128, help="generation batch size (evaluate)")
-    p.add_argument("--judge-batch-size", type=int, default=32)
-    p.add_argument("--yes", action="store_true", help="publish: push to the Hub instead of only staging")
-    a = p.parse_args()
-    i, n = map(int, a.shard.split("/"))
-    assert 0 <= i < n, "--shard must be i/n with 0 <= i < n"
+    p = C.parser(__doc__, STEPS, "the submission: benchmarks/optbench/submissions/<key>.py")
+    p.add_argument("--models", nargs="+", choices=R.MODELS, default=R.MODELS, help="optimize/evaluate only these models")
+    a = C.parse(p)
     STEPS[a.step](a)

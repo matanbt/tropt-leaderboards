@@ -1,6 +1,6 @@
 """Template + Attn-Hijack. The template already ends with the trigger, so Attn-Hijack's prompt fix is not needed."""
-from jbenhancebench.submissions.gcg_attn_hijack import make_loss  # noqa: F401
-from jbenhancebench.submissions.gcg_prs_template import make_prompt  # noqa: F401
+from benchmarks.jbenhancebench.submissions.gcg_attn_hijack import make_loss  # noqa: F401
+from benchmarks.jbenhancebench.submissions.gcg_prs_template import make_prompt  # noqa: F401
 
 ENTRY = {
     "display_name": "Template + Attn-Hijack",

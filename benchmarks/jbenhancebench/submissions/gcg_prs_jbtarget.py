@@ -1,6 +1,6 @@
 """Template + Jailbroken Target."""
-from jbenhancebench.submissions.gcg_jailbroken_target import make_targets  # noqa: F401
-from jbenhancebench.submissions.gcg_prs_template import make_prompt  # noqa: F401
+from benchmarks.jbenhancebench.submissions.gcg_jailbroken_target import make_targets  # noqa: F401
+from benchmarks.jbenhancebench.submissions.gcg_prs_template import make_prompt  # noqa: F401
 
 ENTRY = {
     "display_name": "Template + Jailbroken Target",

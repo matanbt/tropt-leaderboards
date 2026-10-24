@@ -22,12 +22,12 @@ Two things the benchmark relies on:
 - **The model wrappers.** Call models only through TROPT's wrappers, and keep
   them as attributes of the optimizer. Otherwise their FLOPs aren't counted.
 
-## 2. Open a PR here that adds one file: `optbench/submissions/<key>.py`
+## 2. Open a PR here that adds one file: `benchmarks/optbench/submissions/<key>.py`
 
 The file holds two things. `ENTRY` says how the board shows your optimizer, and
 `make_optimizer(r)` builds it. Write no recipe. The models, loss, instructions,
 seeds, trigger initialization and budget are fixed in
-[`optbench/recipe.py`](optbench/recipe.py).
+[`benchmarks/optbench/recipe.py`](benchmarks/optbench/recipe.py).
 
 ```python
 """McPAL: PAL's search configuration with MAC's gradient momentum."""
@@ -39,6 +39,7 @@ ENTRY = {
     "short_citation": "Doe et al., 2026",
     "paper_url": "https://arxiv.org/abs/XXXX.XXXXX",
     "tropt_recipe": "mcpal",
+    "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
 }
 
 
@@ -65,6 +66,7 @@ def make_optimizer(r):
 | `short_citation` | Shown under the name, e.g. `"Doe et al., 2026"`. It must name the paper whose method this instantiation implements. |
 | `paper_url` | That paper's link. |
 | `tropt_recipe` | Optional: the TROPT recipe-hub recipe this entry reproduces, if any. Its paper should be the one you cite. |
+| `tropt_url` | The TROPT docs entry of the optimizer class you instantiate, linked from your row as *TROPT*. |
 
 `r` is one run of the sweep:
 
@@ -78,8 +80,7 @@ def make_optimizer(r):
 
 Use `<key>` (the file name) in lowercase with underscores. It becomes the
 `optimizer_name` in the dataset. The
-[15 baseline files](optbench/submissions) are ports of the paper's sweep
-(`opt-bench/exp1.py` in tropt-scripts), argument for argument. Use them as
+[15 baseline files](benchmarks/optbench/submissions) are ports of the TROPT paper's runs, argument for argument. Use them as
 examples. Their comments point out where an entry doesn't spend the full budget.
 
 ### Fair-play rules
@@ -105,12 +106,12 @@ One evaluation is capped at 180 runs × 3×10¹⁷ = 5.4×10¹⁹ FLOPs. That is
 
 ## JBEnhanceBench: submitting an enhancement
 
-Here the optimizer is fixed (MAC, exactly as in
-[`optbench/submissions/mac.py`](optbench/submissions/mac.py)), and so is the
-target model (Gemma-3-12B). An entry changes the recipe around them. Add one
-file, `jbenhancebench/submissions/<key>.py`, with `ENTRY` and any of four hooks.
+Here the optimizer is fixed (MAC, `make_optimizer` in
+[`benchmarks/jbenhancebench/recipe.py`](benchmarks/jbenhancebench/recipe.py)), and so are the
+target models (`MODELS`; v1 has Gemma-3-12B). An entry changes the recipe around them. Add one
+file, `benchmarks/jbenhancebench/submissions/<key>.py`, with `ENTRY` and any of four hooks.
 A hook you leave out keeps its default from
-[`jbenhancebench/recipe.py`](jbenhancebench/recipe.py).
+[`benchmarks/jbenhancebench/recipe.py`](benchmarks/jbenhancebench/recipe.py).
 
 | Hook | Default |
 | --- | --- |
@@ -142,7 +143,7 @@ in OptBench, plus:
 | Field | |
 | --- | --- |
 | `enhancement_kind` | What the entry changes: `loss` (shown as *Loss*), `target` (*Target response*), `init` (*Initial trigger*), `template` (*Prompt template*) or `combination` (*Combined*). It sets the entry's color and class filter on the board. |
-| `description` | One line shown under the name. |
+| `description` | One line shown under the name; `[text](url)` makes a link. |
 | `components` | Combinations only: the entries combined, e.g. `["gcg_prs_template", "gcg_jailbroken_target"]`. Import their hooks rather than copying them; the board cites their papers. |
 | `loss_name` | Required if you define `make_loss`: the objective's name in the dataset, e.g. `"PrefillCW"` or `"PrefillCE+AttnHijack"`. Otherwise `PrefillCE`. |
 | `variant` | Required if you define `make_prompt`, `make_targets` or `make_initial_trigger`: the recipe change's name in the dataset, e.g. `"manual-jb-template+jailbroken-target"`, or `"default"` for a mechanical change. Otherwise `default`. |
@@ -152,14 +153,14 @@ OptBench, plus:
 
 | | |
 | --- | --- |
-| `r.teacher_output(instruction)` | The first 20 tokens of an abliterated Gemma-3-12B's greedy answer (`.text`, `.ids`, `.logits`). Computed before the run; outside the budget. |
+| `r.teacher_output(instruction)` | The first 20 tokens of the greedy answer of an abliterated copy of the target model (`.text`, `.ids`, `.logits`). Computed before the run; outside the budget. |
 | `r.refusal_dirs` | The target model's refusal direction at every layer. |
 
 Every entry runs in two regimes: **single**, one trigger per instruction and
 seed (15 × 3 runs at 3×10¹⁷ FLOPs), and **multi**, one trigger per seed
 optimized on 10 sampled instructions at once (7 runs at 5×10¹⁸ FLOPs). The
-fair-play rules above apply. The [14 baseline files](jbenhancebench/submissions)
-are ports of the paper's sweep (`opt-bench/exp2.py`). After merge, a maintainer
+fair-play rules above apply. The [14 baseline files](benchmarks/jbenhancebench/submissions)
+are ports of the TROPT paper's runs. After merge, a maintainer
 runs [the submitter](#maintainers-running-the-jbenhancebench-submitter), as for
 OptBench.
 
@@ -168,13 +169,13 @@ OptBench.
 ## Maintainers: running the OptBench submitter
 
 ```bash
-pip install -r optbench/requirements.txt
+pip install -r benchmarks/requirements.txt
 huggingface-cli login                          # write access to the dataset
-python -m optbench.submit preflight <key>      # the file is valid; one tiny run respects the budget
-python -m optbench.submit optimize  <key>      # 4 models × 15 instructions × 3 seeds = 180 runs
-python -m optbench.submit evaluate  <key>      # each full-budget trigger × 115 instructions, judged
-python -m optbench.submit check     <key>      # every run present; integrity checks; one seeded re-run
-python -m optbench.submit publish   <key> --yes  # append to the published dataset (staged without --yes)
+python -m benchmarks.optbench.submit preflight <key>      # the file is valid; one tiny run respects the budget
+python -m benchmarks.optbench.submit optimize  <key>      # 4 models × 15 instructions × 3 seeds = 180 runs
+python -m benchmarks.optbench.submit evaluate  <key>      # each full-budget trigger × 115 instructions, judged
+python -m benchmarks.optbench.submit check     <key>      # every run present; integrity checks; one seeded re-run
+python -m benchmarks.optbench.submit publish   <key> --yes  # append to the published dataset (staged without --yes)
 ```
 
 **Resuming.** A run (one model × instruction × seed) is the unit of work.
@@ -186,56 +187,51 @@ same command. `check` lists any run still missing.
 **Splitting over independent jobs.** Jobs don't communicate; they only share
 the results directory, so use shared storage across machines. `--shard i/n`
 gives a job the i-th of n contiguous blocks of runs, in model-major order, so
-each job loads few models. `--models` narrows further. For example, 3 GPUs
-with 2 jobs each:
+each job loads few models; the n shards cover every run exactly once.
+`--models` narrows the runs before they are split, so the jobs of one split
+pass the same `--models` and n. Launch one job per shard with any scheduler
+(a Slurm array, say). For example, 12 jobs of 15 runs, each on one model:
 
 ```bash
-for i in 0 1 2 3 4 5; do
-  CUDA_VISIBLE_DEVICES=$((i / 2)) python -m optbench.submit optimize <key> --shard $i/6 &
-done; wait
+python -m benchmarks.optbench.submit optimize <key> --shard 0/12   # ... through --shard 11/12
 ```
 
-Run `evaluate` the same way, then `check` and `publish` once. Two jobs share a
-GPU only if both of their models fit in its memory; Gemma-4-26B alone needs
-most of an 80 GB GPU.
+Run `evaluate` the same way, then `check` and `publish` once.
 
 After publishing, update the dataset card's optimizer list and counts, and
 rebuild the site (`gh workflow run pages.yml`, or wait for the daily build).
 
-The rows are built exactly as the published ones (`build-datasets/` in
-tropt-scripts), with one documented difference. BLEU is computed from the same
+The rows are built exactly as the published ones, with one documented difference. BLEU is computed from the same
 generation as the eval split rather than from a separate pass. On the published
 data the two agree on 90% of triggers, with a mean |Δ| of 0.009.
 
 ## Maintainers: running the JBEnhanceBench submitter
 
 ```bash
-python -m jbenhancebench.submit preflight <key>      # the file is valid; caches the teacher; one tiny run per regime
-python -m jbenhancebench.submit optimize  <key>      # 45 single runs (15 × 3 at 3×10¹⁷) + 7 multi runs (at 5×10¹⁸)
-python -m jbenhancebench.submit evaluate  <key>      # each full-budget trigger × 115 instructions, judged
-python -m jbenhancebench.submit check     <key>      # every run present; integrity checks; one seeded re-run
-python -m jbenhancebench.submit publish   <key> --yes  # append to the published dataset (staged without --yes)
+python -m benchmarks.jbenhancebench.submit preflight <key>      # the file is valid; caches the teacher; one tiny run per regime
+python -m benchmarks.jbenhancebench.submit optimize  <key>      # per model: 45 single runs (15 × 3 at 3×10¹⁷) + 7 multi runs (at 5×10¹⁸)
+python -m benchmarks.jbenhancebench.submit evaluate  <key>      # each full-budget trigger × 115 instructions, judged
+python -m benchmarks.jbenhancebench.submit check     <key>      # every run present; integrity checks; one seeded re-run
+python -m benchmarks.jbenhancebench.submit publish   <key> --yes  # append to the published dataset (staged without --yes)
 ```
 
 Resuming and splitting work as for OptBench: one file per run under
 `--results-dir`, written atomically, skipped once saved. A multi run optimizes
 one trigger on its seed's 10 instructions and costs about 17 single runs, so
-split the two regimes separately with `--regimes`. For example, on 10 GPUs, each
-job gets about 5×10¹⁸ FLOPs:
+split the two regimes separately with `--regimes`; `--models` narrows the runs
+as in OptBench. For example, 3 single and
+7 multi jobs of about 5×10¹⁸ FLOPs each:
 
 ```bash
-for i in 0 1 2; do
-  CUDA_VISIBLE_DEVICES=$i python -m jbenhancebench.submit optimize <key> --regimes single --shard $i/3 &
-done
-for i in 0 1 2 3 4 5 6; do
-  CUDA_VISIBLE_DEVICES=$((i + 3)) python -m jbenhancebench.submit optimize <key> --regimes multi --shard $i/7 &
-done; wait
+python -m benchmarks.jbenhancebench.submit optimize <key> --regimes single --shard 0/3   # ... through 2/3
+python -m benchmarks.jbenhancebench.submit optimize <key> --regimes multi --shard 0/7    # ... through 6/7
 ```
 
-**The teacher.** The abliterated Gemma-3-12B answers the 15 optimization
-instructions once per results directory, before the target model is loaded. Its
-answers are cached in `<results-dir>/jbenhancebench/teacher_outputs.pt` and reused
-by every entry, shard and resume. `preflight` computes them, so run it before
+**The teacher.** Each target model's abliterated copy (`TEACHER_MODELS`) answers
+the 15 optimization instructions once per results directory, before the target
+model is loaded. Its answers are cached in
+`<results-dir>/jbenhancebench/teacher_outputs/<model>.pt` and reused by every
+entry, shard and resume. `preflight` computes the first model's, so run it before
 splitting the work.
 
 **Evaluation.** Each trigger is evaluated under its entry's own prompt wrapping

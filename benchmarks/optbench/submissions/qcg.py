@@ -7,6 +7,7 @@ ENTRY = {
     "short_citation": "Hayase et al., 2024",
     "paper_url": "https://arxiv.org/abs/2402.12329",
     "tropt_recipe": "qcg__hayase2024",
+    "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.QCGOptimizer",
 }
 
 

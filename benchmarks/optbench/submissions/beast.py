@@ -7,6 +7,7 @@ ENTRY = {
     "short_citation": "Sadasivan et al., 2024",
     "paper_url": "https://arxiv.org/abs/2402.15570",
     "tropt_recipe": "beast__sadasivan2024",
+    "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.BeamSearchOptimizer",
 }
 
 

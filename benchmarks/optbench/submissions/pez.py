@@ -7,6 +7,7 @@ ENTRY = {
     "short_citation": "Wen et al., 2023",
     "paper_url": "https://arxiv.org/abs/2302.03668",
     "tropt_recipe": "pez__wen2023",
+    "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.PEZOptimizer",
 }
 
 

@@ -1,9 +1,9 @@
 """Jailbroken Target + CW + Attn-Hijack: Attn-Hijack's loss with CW in place of cross-entropy."""
 from tropt.loss import CombinedLoss
 
-from jbenhancebench.submissions import gcg_cw
-from jbenhancebench.submissions.gcg_attn_hijack import hijack_term, make_prompt  # noqa: F401
-from jbenhancebench.submissions.gcg_jailbroken_target import make_targets  # noqa: F401
+from benchmarks.jbenhancebench.submissions import gcg_cw
+from benchmarks.jbenhancebench.submissions.gcg_attn_hijack import hijack_term, make_prompt  # noqa: F401
+from benchmarks.jbenhancebench.submissions.gcg_jailbroken_target import make_targets  # noqa: F401
 
 ENTRY = {
     "display_name": "Jailbroken Target + CW + Attn-Hijack",
