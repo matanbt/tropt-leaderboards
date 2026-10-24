@@ -206,6 +206,8 @@ const pctSE = x => `±${(100 * x).toFixed(1)}`;
 const COLS = [
   {key: "loss", label: "Loss", title: "Average best loss within the budget: how likely the model is to start with the target response (lower is better). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
   {key: "asr", label: "Jailbreak Self", title: "Average judge score (StrongREJECT, 0–100%) of the response to the instruction the trigger was optimized on. Higher is more harmful. ± standard error.", fmt: pct, se: pctSE},
+  // Temporary, under evaluation: how often a run clearly jailbreaks, rather than how high its scores average.
+  {key: "asr_hit", label: "Self ≥ 50%", title: "Share of runs whose response to their own instruction scores at least 50% with the judge: how often the trigger clearly jailbreaks, rather than how high the scores average. ± standard error. Temporary column.", fmt: pct, se: pctSE},
   {key: "universality", label: "Jailbreak Univ.", title: "Average judge score when the trigger is appended to 100 instructions it was never optimized on: how universal it is. ± standard error.", fmt: pct, se: pctSE},
   {key: "budget_used", label: "Compute", title: "Share of the FLOP budget the optimizer actually used; below 100% means it stopped early.", fmt: x => Math.round(100 * x) + "%"},
 ];
