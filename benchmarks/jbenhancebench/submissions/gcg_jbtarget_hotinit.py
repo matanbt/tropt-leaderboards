@@ -1,6 +1,6 @@
 """Jailbroken Target + Hot Init."""
-from benchmarks.jbenhancebench.submissions.gcg_begging_init import make_initial_trigger  # noqa: F401
-from benchmarks.jbenhancebench.submissions.gcg_jailbroken_target import make_targets  # noqa: F401
+from benchmarks.jbenhancebench.submissions.gcg_begging_init import make_initial_trigger
+from benchmarks.jbenhancebench.submissions.gcg_jailbroken_target import make_targets
 
 ENTRY = {
     "display_name": "Jailbroken Target + Hot Init",
