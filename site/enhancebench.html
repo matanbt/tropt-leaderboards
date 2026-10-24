@@ -213,7 +213,7 @@ const COLS = [
 ];
 function renderHead(k) {
   const by = COLS.find(c => c.key === state.metric).label;
-  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), `by ${by}`), `Each (instruction, seed) ranks all enhancements by `
+  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), "by ", el("span", {className: "metric"}, by)), `Each (instruction, seed) ranks all enhancements by `
     + `${METRIC[state.metric]}; this is the average position (1 = best everywhere). Lower is better. `
     + `The violet tick places it on the 1–${k} axis.`, {className: "rank"});
   rankHead.append(rankScale(k));
