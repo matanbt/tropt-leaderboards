@@ -103,7 +103,7 @@ nav .links button { font: inherit; color: inherit; background: none; border: 0; 
 /* table */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
-th { font-weight: 500; font-size: 12px; color: var(--ink); text-align: right; padding: 10px 10px 8px; white-space: nowrap; }
+th { font-weight: 600; font-size: 14px; color: var(--ink); text-align: right; padding: 10px 10px 8px; white-space: nowrap; }
 thead tr:last-child th { border-bottom: 1px solid var(--line); }
 th[data-tip] { position: relative; cursor: help; }
 th[data-tip] .lbl { text-decoration: underline dotted var(--axis); text-underline-offset: 3px; }
@@ -119,11 +119,11 @@ th .sort { font: inherit; color: inherit; background: none; border: 0; padding: 
   border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
 th .sort:hover { color: var(--ink); background: var(--wash); }
 th .sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-th .sort .arrow { font-size: 11px; color: var(--axis); }
+th .sort .arrow { font-size: 12px; color: var(--axis); }
 th .sort:hover .arrow { color: var(--ink-2); }
 th[aria-sort] .sort .arrow { color: var(--accent); }
 .table-wrap { min-height: 220px; }  /* room for a header tooltip */
-th.group { text-align: center; padding-bottom: 0; }
+th.group { text-align: center; padding-bottom: 0; font-size: 13px; font-weight: 500; }
 th.group span { display: block; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
 th.primary, td.primary { color: var(--ink); }
 th.primary { font-weight: 600; }
@@ -152,7 +152,7 @@ td.score .spread::after { display: none; }
 td.score .lane { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%;
   background: color-mix(in oklab, var(--accent) 35%, var(--muted)); box-shadow: 0 0 0 1px var(--bg); }
 /* the main measure's header: larger, centered over its whole column (number and axis) */
-th.rank { text-align: center; font-size: 15px; font-weight: 600; color: var(--ink); }
+th.rank { text-align: center; font-size: 17px; font-weight: 600; color: var(--ink); }
 th.rank .metric { color: var(--accent); }  /* the part that follows the ranking measure */
 /* the rank axis's ends above the cells: a bracket with its end ticks, the ranks under them */
 th .scale { position: relative; display: block; width: 88px; height: 17px; margin: 7px 0 0 auto; font-size: 10px; font-weight: 400; color: var(--muted); }
