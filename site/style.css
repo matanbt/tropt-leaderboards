@@ -8,15 +8,6 @@
   --kind-combination: #c44fb0; --kind-base: #b5b3ac;  /* magenta: passes the palette check with the four above and the accent */
   --plot-background: var(--bg);
 }
-:root[data-theme="dark"] {  /* light by default; dark via the nav toggle */
-  color-scheme: dark;
-  --bg: #1a1a19; --wash: #242422; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
-  --grid: #2c2c2a; --axis: #383835; --line: rgba(255, 255, 255, .10);
-  --accent: #a78bfa; --accent-on-ink: #5b21b6; --brand: #c4b5fd; --on-ink: #1a1a19;
-  --fam-gradient-based: #3987e5; --fam-continuous-relaxation: #d95926; --fam-gradient-free: #199e70;
-  --kind-loss: #3987e5; --kind-target: #e34948; --kind-init: #199e70; --kind-template: #c98500;
-  --kind-combination: #c44fb0; --kind-base: #6b6a66;
-}
 
 * { box-sizing: border-box; }
 body {
@@ -43,8 +34,7 @@ nav .brand a:hover { text-decoration: underline; }
 nav .brand span { color: var(--muted); font-weight: 400; }
 nav .links { display: flex; gap: 18px; color: var(--ink-2); }
 nav .links a { text-decoration: none; }
-nav .links a:hover, nav .links button:hover { color: var(--ink); }
-nav .links button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+nav .links a:hover { color: var(--ink); }
 .hero { padding: 56px 0 8px; }
 .eyebrow { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
 .eyebrow b { color: var(--brand); font-size: 20px; font-weight: 600; border: 1px solid var(--line); border-radius: 999px; padding: 3px 14px; }
