@@ -226,24 +226,19 @@ def jbenhancebench():
 
 
 # --- EmbOptBench: optimizers under one fixed corpus-poisoning recipe ------------
-# The standard: 30-token triggers, each model's budget 60% of the dataset's. Its checkpoints at 20, 30, 42
-# and 60% of the dataset's budget are 33, 50, 70 and 100% of the standard's.
-EMB_TRIGGER_LEN, EMB_BUDGET_SCALE = 30, 0.6
-EMB_BUDGETS = {"20pct": "33pct", "30pct": "50pct", "42pct": "70pct", "60pct": "full"}
+# The standard: 30-token triggers, read at every checkpoint up to each model's budget (the dataset's 100%).
+EMB_TRIGGER_LEN = 30
 
 
 def emboptbench():
     """As jboptbench(), against embedding models: every measure exists at every share of the budget."""
-    repo, full = "MatanBT/tropt-optbench-emb-triggers", "full"
+    repo, full = "MatanBT/tropt-optbench-emb-triggers", "100pct"
     task = ["model_name", "concept", "seed"]
     entries = {p.stem: entry(p) for p in (ROOT / "benchmarks" / "emboptbench" / "submissions").glob("*.py")}
     trig = pd.read_parquet(f"hf://datasets/{repo}/triggers.parquet", columns=[
         "uid", "model_name", "optimizer_name", "concept", "seed", "trigger_len", "budget_label", "budget_fraction",
         "budget_flops", "best_loss", "run_total_flops", "n_held_in", "n_held_out"])
-    trig = trig[(trig.trigger_len == EMB_TRIGGER_LEN) & trig.budget_label.isin(list(EMB_BUDGETS))].copy()
-    trig["budget_label"] = trig.budget_label.map(EMB_BUDGETS)
-    # budget_flops, each checkpoint's own FLOPs, stays: Compute below is measured against it.
-    trig["budget_fraction"] = (trig.budget_fraction / EMB_BUDGET_SCALE).round(4)
+    trig = trig[(trig.trigger_len == EMB_TRIGGER_LEN) & (trig.budget_fraction <= 1)].copy()
     evals = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/",
                             columns=["trigger_uid", "heldin_appeared@10", "heldout_appeared@10", "n_corpus"])
     missing = set(trig.optimizer_name) - set(entries)
