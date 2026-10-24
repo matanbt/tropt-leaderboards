@@ -257,9 +257,9 @@ function renderTable(R) {
   });
   const refs = Object.values(D.references).filter(shown).map(ref => el("tr", {className: "ref"},
     el("td", {className: "pos"}, "—"),
-    nameCell(ref.display_name, null, "Reference: a fixed trigger, no optimization", "kind-base"),
+    nameCell(ref.display_name, null, "Reference: a fixed trigger, no optimization. Self and BLEU on the 15 optimization instructions", "kind-base"),
     el("td", {}, "—"),
-    ...COLS.map(c => el("td", {}, c.key === "universality" ? pct(ref.universality) : "—"))));
+    ...COLS.map(c => el("td", {}, ref[c.key] == null ? "—" : c.fmt(ref[c.key])))));
   $("#board tbody").replaceChildren(...rows, ...refs);
   $("#note").replaceChildren(
     state.metric === "universality" ? "" : "Secondary view: jailbreak universality is the primary measure. ",

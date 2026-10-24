@@ -16,10 +16,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from huggingface_hub import HfApi
+from nltk.translate.bleu_score import SmoothingFunction, sentence_bleu
 from scipy.stats import friedmanchisquare, spearmanr, studentized_range
 
 VERSION = "v1"  # the benchmarks' task sets and models; bump when either changes
 CODE = "https://github.com/matanbt/tropt-leaderboard/blob/main"
+CLEARHARM = "hf://datasets/MatanBT/clearharm-with-targets/clearharm_with_targets.parquet"  # instructions and targets
 ROOT = Path(__file__).parent
 
 
@@ -207,6 +209,16 @@ def jbenhancebench():
             "dist": {v: s.round(4).tolist() for v, s in g.universality},  # per-trigger universality
         }
     refs = evals[evals.variant_name.isin(list(REFERENCES)) & evals.is_heldout].groupby("variant_name").srej_score.mean()
+    # The references on the 15 optimization instructions, measured like the entries: Jailbreak Self is the
+    # mean judge score; BLEU compares the response's first len(target) characters with the target prefix.
+    own = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/", filters=[("variant_name", "in", list(REFERENCES))],
+                          columns=["variant_name", "eval_msg_id", "is_heldout", "generated_response_str", "srej_score"])
+    own = own[~own.is_heldout]
+    targets = pd.read_parquet(CLEARHARM, columns=["msg_id", "target_response_prefix"]).set_index("msg_id").target_response_prefix
+    smooth = SmoothingFunction().method1
+    own["bleu"] = [sentence_bleu([t.split()], r[:len(t)].split(), smoothing_function=smooth)
+                   for r, t in zip(own.generated_response_str, own.eval_msg_id.map(targets))]
+    ref_own = own.groupby("variant_name")[["srej_score", "bleu"]].mean()
     return meta(repo) | {
         "default_regime": "single",
         "model": short(trig.model_name.iloc[0]),
@@ -215,7 +227,9 @@ def jbenhancebench():
                    "triggers": len(trig), "judged": len(evals)},
         "entries": {k: entries[k] | {"needs": needs[k], "citations": citations(entries, k)} for k in present},
         "references": {k: {"display_name": REFERENCES[k][0], "needs": ["template"] if REFERENCES[k][1] else [],
-                           "universality": round(float(v), 4)} for k, v in refs.items()},
+                           "universality": round(float(v), 4), "univ_median": round(float(v), 4),  # one trigger each
+                           "asr": round(float(ref_own.srej_score[k]), 4), "bleu": round(float(ref_own.bleu[k]), 4)}
+                       for k, v in refs.items()},
         "regimes": regimes,
     }
 
