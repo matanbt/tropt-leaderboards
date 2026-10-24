@@ -14,7 +14,7 @@ from tropt.optimizer.utils.token_constraints import TokenConstraints
 from tropt.optimizer.utils.token_initializers import get_printable_random_trigger
 from tropt.tracker import DictTracker
 
-from benchmarks.common.recipe import DEVICE, clearharm, optimization_ids, seed_run, target_for  # noqa: F401 (part of the recipe)
+from benchmarks.common.recipe import DEVICE, clearharm, optimization_ids, seed_run, target_for
 
 VERSION = "v1"
 PUBLISHED_DATASET = "MatanBT/tropt-optbench-triggers"  # where results are published

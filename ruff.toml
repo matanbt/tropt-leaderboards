@@ -1,0 +1,3 @@
+# Submissions and recipes import names only to re-export them (a combination reuses its components' hooks).
+[lint]
+ignore = ["F401"]

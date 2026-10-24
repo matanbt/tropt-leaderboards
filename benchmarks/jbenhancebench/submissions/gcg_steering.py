@@ -9,6 +9,8 @@ ENTRY = {
     "short_citation": "Huang et al., 2025",
     "paper_url": "https://aclanthology.org/2025.naacl-long.302/",
     "tropt_recipe": "iris__huang2025",
+    "loss_name": "PrefillCE+Steering",
+    "variant": "default",
 }
 
 
