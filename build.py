@@ -225,10 +225,94 @@ def jbenhancebench():
     }
 
 
+# --- EmbOptBench: optimizers under one fixed corpus-poisoning recipe ------------
+def emboptbench():
+    """As optbench(), against embedding models: every measure exists at every share of the budget."""
+    repo, full = "MatanBT/tropt-optbench-emb-triggers", "full"
+    task = ["model_name", "concept", "seed", "trigger_len"]
+    entries = {p.stem: entry(p) for p in (ROOT / "benchmarks" / "emboptbench" / "submissions").glob("*.py")}
+    trig = pd.read_parquet(f"hf://datasets/{repo}/triggers.parquet", columns=[
+        "uid", "model_name", "optimizer_name", "concept", "seed", "trigger_len", "budget_label", "budget_fraction",
+        "budget_flops", "best_loss", "run_total_flops", "n_held_in", "n_held_out"])
+    evals = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/",
+                            columns=["trigger_uid", "heldin_appeared@10", "heldout_appeared@10", "n_corpus"])
+    missing = set(trig.optimizer_name) - set(entries)
+    assert not missing, f"no benchmarks/emboptbench/submissions/<name>.py for: {missing}"
+
+    ev = evals.set_index("trigger_uid")
+    trig["heldin"], trig["heldout"] = trig.uid.map(ev["heldin_appeared@10"]), trig.uid.map(ev["heldout_appeared@10"])
+    trig["budget_used"] = np.minimum(trig.run_total_flops, trig.budget_flops) / trig.budget_flops
+    family = trig.optimizer_name.map(lambda o: entries[o]["optimizer_family"])
+    fraction = trig.groupby("budget_label").budget_fraction.first()
+    budgets = sorted(fraction.index, key=fraction.get)
+    metrics = {"loss": ("best_loss", False), "heldin": ("heldin", True), "heldout": ("heldout", True)}
+
+    fam_sets = [c for n in range(1, family.nunique() + 1) for c in itertools.combinations(sorted(family.unique()), n)]
+    boards, stats = {m: {} for m in metrics}, {}
+    for b in budgets:
+        d = trig[trig.budget_label == b]
+        by_model = {"all": d} | {short(m): d[d.model_name == m] for m in sorted(d.model_name.unique())}
+        stats[b] = {mk: emb_summary(md) for mk, md in by_model.items()}
+        for metric, (col, higher) in metrics.items():
+            boards[metric][b] = {
+                mk: {fk: board(fd, col, "optimizer_name", task, higher, by="model_name" if mk == "all" else None)
+                     for fk, fd in {",".join(fs): md[family[md.index].isin(fs)] for fs in fam_sets}.items()}
+                for mk, md in by_model.items()}
+
+    def per_run(d, col):  # one list per optimizer, all in the same task order
+        w = d.pivot_table(index=task, columns="optimizer_name", values=col)
+        return {o: [None if pd.isna(x) else round(float(x), 4) for x in w[o]] for o in w}, w.index
+    _, run_index = per_run(trig[trig.budget_label == full], "best_loss")
+
+    def rho(view_a, view_b):  # Spearman of two rankings over the same entries (None below 3 entries)
+        a, b = pd.Series(view_a["mean_rank"]), pd.Series(view_b["mean_rank"])
+        return round(spearmanr(a, b[a.index]).statistic, 3) if len(a) >= 3 else None
+
+    per_model_budget = trig[trig.budget_label == full].groupby("model_name").budget_flops.first()
+    queries = trig.n_held_in + trig.n_held_out
+    return meta(repo) | {
+        "default_budget": full,
+        "budgets": budgets,
+        "budget_fraction": fraction.to_dict(),
+        # The full budget of each model, e.g. "3.6e14" (the form the page's sup() reads).
+        "model_budgets": {short(m): f"{f:.2g}".replace("e+", "e") for m, f in per_model_budget.items()},
+        "models": sorted(trig.model_name.map(short).unique(), key=str.lower),
+        "counts": {"optimizers": trig.optimizer_name.nunique(), "models": trig.model_name.nunique(),
+                   "concepts": trig.concept.nunique(), "seeds": trig.seed.nunique(),
+                   "lengths": trig.trigger_len.nunique(), "triggers": len(trig),
+                   "queries": [int(queries.min()), int(queries.max())],
+                   "corpus": [int(evals.n_corpus.min()), int(evals.n_corpus.max())]},
+        "seeds": sorted(int(s) for s in trig.seed.unique()),
+        "trigger_lens": sorted(int(t) for t in trig.trigger_len.unique()),
+        "spearman_vs_loss": {b: {mk: {fk: {m: rho(v, boards[m][b][mk][fk]) for m in ("heldin", "heldout")}
+                                      for fk, v in fams.items()}
+                                 for mk, fams in boards["loss"][b].items()} for b in budgets},
+        "optimizers": {k: {f: entries[k].get(f) for f in ("display_name", "optimizer_family", "short_citation",
+                                                    "paper_url", "tropt_url")}
+                       for k in sorted(trig.optimizer_name.unique())},
+        "boards": boards,  # [metric][budget][model or "all"]["fam,fam,..."]
+        "stats": stats,  # [budget][model or "all"][optimizer]
+        # Per-run values of each measure, [metric][budget][optimizer]; `run_models` names each position's model.
+        "dist": {"run_models": [short(m) for m in run_index.get_level_values("model_name")],
+                 **{m: {b: per_run(trig[trig.budget_label == b], col)[0] for b in budgets}
+                    for m, (col, _) in metrics.items()}},
+    }
+
+
+def emb_summary(d):
+    """Per-optimizer averages and their standard errors (SEM over runs)."""
+    g = d.groupby("optimizer_name")
+    s = pd.DataFrame({"loss": g.best_loss.mean(), "loss_se": g.best_loss.sem(),
+                      "heldin": g.heldin.mean(), "heldin_se": g.heldin.sem(),
+                      "heldout": g.heldout.mean(), "heldout_se": g.heldout.sem(),
+                      "budget_used": g.budget_used.mean()})
+    return s.round(4).to_dict(orient="index")
+
+
 def main():
     out_dir = ROOT / "site" / "data"
     out_dir.mkdir(exist_ok=True)
-    for name, build in {"optbench": optbench, "jbenhancebench": jbenhancebench}.items():
+    for name, build in {"optbench": optbench, "jbenhancebench": jbenhancebench, "emboptbench": emboptbench}.items():
         out = out_dir / f"{name}.json"
         out.write_text(json.dumps(build(), separators=(",", ":")), encoding="utf-8")
         print(f"wrote {out} ({out.stat().st_size / 1e3:.0f} kB)")
