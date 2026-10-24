@@ -48,7 +48,7 @@ nav .links button { font: inherit; color: inherit; background: none; border: 0; 
 .hero { padding: 56px 0 8px; }
 .eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
 .eyebrow b { color: var(--brand); font-size: 20px; font-weight: 600; border: 1px solid var(--line); border-radius: 999px; padding: 3px 14px; }
-.hero h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.12; max-width: 20ch; }
+.hero h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.12; max-width: 28ch; text-wrap: balance; }
 .hero .sub { font-size: 18px; margin-top: 14px; }
 
 /* controls */
