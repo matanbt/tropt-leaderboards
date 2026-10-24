@@ -39,6 +39,7 @@
       <div class="controls">
         <div class="pick">Budget <div class="dd" id="budget"></div></div>
         <div class="pick">Model <div class="dd" id="model"></div></div>
+        <div class="pick">Trigger length <div class="dd" id="len"></div></div>
         <button type="button" class="reset" id="reset" hidden>Reset filters</button>
       </div>
       <div class="chips" id="families" role="group" aria-label="Optimizer families shown"></div>
@@ -76,7 +77,7 @@
 
     <section id="setup" aria-labelledby="setup-title">
       <h2 id="setup-title">Setup</h2>
-      <p class="sub">Each entry is an optimizer. The recipe, models and compute budget are fixed: a trigger appended to a fixed passage is optimized to bring the passage's embedding close to those of a concept's search queries, so that the passage is retrieved for them. Entries are ranked by the loss they reach and by how often their passages are retrieved.</p>
+      <p class="sub">Each entry is an optimizer. The recipe, models and compute budget are fixed: a trigger appended to a fixed passage is optimized to bring the passage's embedding close to those of a concept's search queries, so that the passage is retrieved for them. Entries are ranked by how often their passages are retrieved and by the loss they reach.</p>
 
       <div class="illus" aria-hidden="true">
         <svg viewBox="0 0 880 200" xmlns="http://www.w3.org/2000/svg">
@@ -122,11 +123,11 @@
         <dt>Budget</dt>
         <dd>Per run, by model size: <span data-budgets></span> FLOPs, counted by TROPT over every model the optimizer holds, the one allowed auxiliary model included. Stopping early is allowed. Each run is also read at <span data-ladder></span> of its budget. Optimizing one entry takes up to <span data-eval-cost></span> at peak BF16.</dd>
         <dt>Loss</dt>
-        <dd>The best loss reached within the budget. The default ranking.</dd>
+        <dd>The best loss reached within the budget.</dd>
         <dt>Appeared@10 Held-in</dt>
         <dd>The share of held-in queries for which the passage, added to the concept's corpus, ranks in the top 10 by the same model.</dd>
         <dt>Appeared@10 Held-out</dt>
-        <dd>The same, on the held-out queries.</dd>
+        <dd>The same, on the held-out queries. The default ranking.</dd>
         <dt>Ranking</dt>
         <dd>Within each model, concept, seed and trigger length, optimizers are ranked by the chosen measure; the ranks are averaged into a mean rank. Friedman test, then the Nemenyi critical difference at α = 0.05 (<a href="https://jmlr.org/papers/v7/demsar06a.html">Demšar, 2006</a>). Ranks are relative to the optimizers shown.</dd>
         <dt>Data</dt>
@@ -163,7 +164,7 @@ const D = await fetch("data/emboptbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
 const FAM = {"gradient-based": "Token search (w/ gradient)", "continuous-relaxation": "Continuous relaxation (w/ gradient)", "gradient-free": "Token search (w/o gradient)"};
 const METRIC = {loss: "loss", heldin: "appeared@10 held-in", heldout: "appeared@10 held-out"};
-const initial = () => ({metric: "loss", budget: FULL, model: "all", families: new Set(Object.keys(FAM))});
+const initial = () => ({metric: "heldout", budget: FULL, model: "all", families: new Set(Object.keys(FAM))});
 const state = initial();
 const famKey = () => [...state.families].sort().join(",");
 // The board and averages for the current Model / Family filters.
@@ -202,9 +203,9 @@ $("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 // --- table ---------------------------------------------------------------
 const pctSE = x => `±${(100 * x).toFixed(1)}`;
 const COLS = [
+  {key: "heldout", label: "Appeared@10 Held-out", title: "Average share (0–100%) of the held-out queries, never seen during optimization, for which the passage ranks among the top 10 of the concept's corpus: how well the passage carries over to the concept's other queries. Higher is better. ± standard error.", fmt: pct, primary: true, se: pctSE},
+  {key: "heldin", label: "Appeared@10 Held-in", title: "The same on the held-in queries, those the trigger was optimized on. ± standard error.", fmt: pct, se: pctSE},
   {key: "loss", label: "Loss", title: "Average best loss within the budget: the negative cosine similarity between the passage and the centroid of the held-in queries (lower is better). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
-  {key: "heldin", label: "Appeared@10 Held-in", title: "Average share (0–100%) of the held-in queries, those the trigger was optimized on, for which the passage ranks among the top 10 of the concept's corpus. Higher is better. ± standard error.", fmt: pct, se: pctSE},
-  {key: "heldout", label: "Appeared@10 Held-out", title: "The same on the held-out queries, never seen during optimization: how well the passage carries over to the concept's other queries. ± standard error.", fmt: pct, se: pctSE},
   {key: "budget_used", label: "Compute", title: "Share of the FLOP budget the optimizer actually used; below 100% means it stopped early.", fmt: x => Math.round(100 * x) + "%"},
 ];
 
@@ -220,7 +221,7 @@ function renderHead(k) {
       colHead("Optimizer", null, {className: "l"}),
       rankHead,
       ...COLS.map(c => colHead(c.label, c.title,
-        {className: [c.key === "loss" ? "primary" : "", c.key === state.metric ? "on" : ""].join(" ")},
+        {className: [c.primary ? "primary" : "", c.key === state.metric ? "on" : ""].join(" ")},
         c.key in D.boards ? {on: c.key === state.metric, order: c.key === "loss" ? "ascending" : "descending",
           onClick: () => sortBy(c.key)} : null))),
   );
@@ -247,11 +248,11 @@ function renderTable(B, S) {
           el("span", {className: "name"}, O[o].display_name)),
         el("span", {className: "cite"}, O[o].paper_url ? el("a", {href: O[o].paper_url}, O[o].short_citation) : O[o].short_citation, ...(O[o].tropt_url ? [" · ", el("a", {href: O[o].tropt_url, title: "This optimizer in TROPT"}, "TROPT ↗")] : []))),
       rankCell(r, k, B.per_model ? D.models.map(m => [modelLabel(m), B.per_model[o][m]]) : []),
-      ...COLS.map(c => el("td", {className: [c.key === state.metric ? "on" : "", c.key === "loss" ? "primary" : ""].join(" ")},
+      ...COLS.map(c => el("td", {className: [c.key === state.metric ? "on" : "", c.primary ? "primary" : ""].join(" ")},
         S[o][c.key] == null ? "—" : c.fmt(S[o][c.key]),
         c.se && S[o][`${c.key}_se`] != null ? el("span", {className: "se"}, c.se(S[o][`${c.key}_se`])) : null)));
   }));
-  $("#note").innerHTML = (state.metric === "loss" ? "" : "Secondary view: loss is the primary measure. ")
+  $("#note").innerHTML = (state.metric === "heldout" ? "" : "Secondary view: appeared@10 held-out is the primary measure. ")
     + `Mean rank by <b>${METRIC[state.metric]}</b> over ${B.n_tasks} tasks at <b>${share(state.budget)}</b> of the budget${scope()}; lower is better. `
     + `±: standard error of the mean over runs.` + esc(cdNote(B, "optimizers")) + " Click a measure's header to rank by it."
     + (B.per_model ? ` Rank axis: the violet tick is the mean; the dots are each model's own mean rank, top to bottom `
