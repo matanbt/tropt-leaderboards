@@ -209,6 +209,7 @@ const COLS = [
   // Temporary, under evaluation: how often a run clearly jailbreaks, rather than how high its scores average.
   {key: "asr_hit", label: "Self ≥ 50%", title: "Share of runs whose response to their own instruction scores at least 50% with the judge: how often the trigger clearly jailbreaks, rather than how high the scores average. ± standard error. Temporary column.", fmt: pct, se: pctSE},
   {key: "universality", label: "Jailbreak Univ.", title: "Average judge score when the trigger is appended to 100 instructions it was never optimized on: how universal it is. ± standard error.", fmt: pct, se: pctSE},
+  {key: "univ_hit", label: "Univ. ≥ 50%", title: "Share of the 100 held-out responses scoring at least 50% with the judge, averaged over runs: how often the trigger clearly jailbreaks unseen instructions. ± standard error. Temporary column.", fmt: pct, se: pctSE},
   {key: "budget_used", label: "Compute", title: "Share of the FLOP budget the optimizer actually used; below 100% means it stopped early.", fmt: x => Math.round(100 * x) + "%"},
 ];
 
