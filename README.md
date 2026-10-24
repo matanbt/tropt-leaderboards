@@ -11,6 +11,10 @@ datasets:
   initial trigger, prompt template) under one fixed optimizer, MAC, by the universality
   of their triggers. Data:
   [`tropt-jailbreak-enhancebench-triggers`](https://huggingface.co/datasets/MatanBT/tropt-jailbreak-enhancebench-triggers).
+- **EmbOptBench v1** ranks discrete optimizers at corpus poisoning of embedding models,
+  under one fixed recipe (4 encoders × 8 concepts × 3 seeds × 2 trigger lengths, one FLOP
+  budget per model size). Data:
+  [`tropt-optbench-emb-triggers`](https://huggingface.co/datasets/MatanBT/tropt-optbench-emb-triggers).
 
 | Path | What |
 | --- | --- |
@@ -20,10 +24,11 @@ datasets:
 | `benchmarks/jbenhancebench/recipe.py` | The fixed JBEnhanceBench v1 recipe: MAC, the target models and their teachers, both regimes, and the default of each hook an entry can override. |
 | `benchmarks/jbenhancebench/submissions/<key>.py` | One script per enhancement: its display metadata and the hooks it overrides. |
 | `benchmarks/jbenhancebench/submit.py` | The submitter, as for OptBench. |
+| `benchmarks/emboptbench/submissions/<key>.py` | One script per EmbOptBench entry: its display metadata. Its optimizer instantiation follows with the submitter. |
 | `benchmarks/common/` | What the benchmarks share: the ClearHarm data and seeding (`recipe.py`), and the submitters' machinery (`submit.py`). |
 | `benchmarks/requirements.txt` | What the submitters need (GPU side). |
 | `build.py` | Pulls both datasets and computes the mean ranks, Nemenyi CDs and stats into `site/data/<benchmark>.json`. |
-| `site/index.html`, `site/enhancebench.html` | One page per benchmark: a table plus three plots, rendered client-side. Shared code is in `common.js` and `style.css`. |
+| `site/index.html`, `site/enhancebench.html`, `site/emboptbench.html` | One page per benchmark: a table plus three plots, rendered client-side. Shared code is in `common.js` and `style.css`. |
 | `.github/workflows/pages.yml` | Rebuilds and deploys to GitHub Pages on push, daily, or on `repository_dispatch`. |
 
 Each benchmark is its own package; neither imports the other.

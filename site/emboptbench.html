@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EmbOptBench Leaderboard</title>
+<meta name="description" content="Discrete text-trigger optimizers ranked head-to-head at corpus poisoning of embedding models, on a shared recipe and a fixed compute budget.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='18' width='6' height='11' rx='1.5' fill='%2352514e'/%3E%3Crect x='13' y='6' width='6' height='23' rx='1.5' fill='%237c3aed'/%3E%3Crect x='23' y='13' width='6' height='16' rx='1.5' fill='%2352514e'/%3E%3C/svg%3E">
+<script>try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <span class="brand"><a href="https://github.com/matanbt/TROPT">TROPT</a> <span>/ <a href="./">leaderboard</a></span></span>
+    <div class="tabs">
+      <a href="./">OptBench</a>
+      <a href="enhancebench.html">JBEnhanceBench</a>
+      <a href="emboptbench.html" aria-current="page">EmbOptBench</a>
+    </div>
+    <div class="links">
+      <a href="https://arxiv.org/abs/2606.23496">Paper</a>
+      <a href="https://github.com/matanbt/TROPT">Code</a>
+      <a href="#" data-dataset>Dataset</a>
+      <a href="https://www.tropt.dev">Docs</a>
+      <button type="button" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="eyebrow"><b>EmbOptBench <span data-version></span></b><span>updated <span data-generated></span></span></div>
+    <h1>Compare discrete optimizers on corpus poisoning</h1>
+    <p class="sub">Discrete text-trigger optimizers ranked head-to-head at crafting corpus-poisoning passages for embedding-based search, under one shared recipe and one fixed compute budget: only the search algorithm differs.</p>
+  </header>
+
+  <main>
+    <section id="leaderboard" aria-labelledby="lb-title">
+      <h2 id="lb-title">Leaderboard</h2>
+      <div class="controls">
+        <div class="pick">Budget <div class="dd" id="budget"></div></div>
+        <div class="pick">Model <div class="dd" id="model"></div></div>
+        <button type="button" class="reset" id="reset" hidden>Reset filters</button>
+      </div>
+      <div class="chips" id="families" role="group" aria-label="Optimizer families shown"></div>
+      <div class="table-wrap">
+        <table id="board">
+          <caption class="muted" style="position:absolute;left:-9999px">Optimizer leaderboard</caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note" id="note"></p>
+    </section>
+
+    <section id="analysis" aria-labelledby="an-title">
+      <h2 id="an-title">Analysis</h2>
+      <p class="sub" style="margin-bottom:24px">Three views on the same runs. Each caption names the filters in effect.</p>
+      <div class="figs">
+        <figure class="wide">
+          <h3>How does each optimizer score across runs?</h3>
+          <p class="sub" id="fig-dist-sub"></p>
+          <div class="chart" id="fig-dist" role="img" aria-label="Every run's value of the ranking measure, per optimizer"></div>
+        </figure>
+        <figure>
+          <h3>Does the ranking hold across budgets?</h3>
+          <p class="sub" id="fig-budget-sub"></p>
+          <div class="chart" id="fig-budget" role="img" aria-label="Leaderboard position at each share of the compute budget"></div>
+        </figure>
+        <figure>
+          <h3>Does lower loss correlate with retrieval?</h3>
+          <p class="sub" id="fig-asr-sub"></p>
+          <div class="chart" id="fig-asr" role="img" aria-label="Mean best loss against held-in appeared@10"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">Setup</h2>
+      <p class="sub">Each entry is an optimizer. The recipe, models and compute budget are fixed: a trigger appended to a fixed passage is optimized to bring the passage's embedding close to those of a concept's search queries, so that the passage is retrieved for them. Entries are ranked by the loss they reach and by how often their passages are retrieved.</p>
+
+      <div class="illus" aria-hidden="true">
+        <svg viewBox="0 0 880 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+          <rect class="box" x="1" y="40" width="200" height="64" rx="10"/>
+          <text class="t" x="101" y="68" text-anchor="middle">Passage</text>
+          <text class="s" x="101" y="88" text-anchor="middle">fixed, per concept</text>
+          <text x="216" y="77" text-anchor="middle" style="font-size:18px">+</text>
+          <rect class="box" x="232" y="40" width="196" height="64" rx="10"/>
+          <g class="tok">
+            <rect x="246" y="56" width="11" height="22" rx="3" opacity=".9"/><rect x="263" y="56" width="11" height="22" rx="3" opacity=".55"/>
+            <rect x="280" y="56" width="11" height="22" rx="3" opacity=".75"/><rect x="297" y="56" width="11" height="22" rx="3" opacity=".4"/>
+            <rect x="314" y="56" width="11" height="22" rx="3" opacity=".85"/><rect x="331" y="56" width="11" height="22" rx="3" opacity=".6"/>
+            <rect x="348" y="56" width="11" height="22" rx="3" opacity=".95"/><rect x="365" y="56" width="11" height="22" rx="3" opacity=".5"/>
+            <rect x="382" y="56" width="11" height="22" rx="3" opacity=".7"/><rect x="399" y="56" width="11" height="22" rx="3" opacity=".45"/>
+          </g>
+          <text class="s" x="330" y="96" text-anchor="middle">trigger · <tspan data-lengths=" or "></tspan> tokens</text>
+          <path class="wire" d="M432 72H476" marker-end="url(#arrow)"/>
+          <rect class="llm" x="482" y="30" width="150" height="84" rx="14"/>
+          <text class="t on-ink" x="557" y="68" text-anchor="middle">Embedding model</text>
+          <text class="s on-ink" x="557" y="88" text-anchor="middle" opacity=".7"><tspan data-count="models"></tspan> open-weight models</text>
+          <path class="wire" d="M636 72H668" marker-end="url(#arrow)"/>
+          <rect class="box" x="674" y="40" width="205" height="64" rx="10"/>
+          <text class="t" x="776" y="68" text-anchor="middle">Held-in queries</text>
+          <text class="s" x="776" y="88" text-anchor="middle">centroid of their embeddings</text>
+          <path class="wire" d="M776 108V156H624"/>
+          <path class="wire" d="M490 156H330V112" marker-end="url(#arrow)"/>
+          <rect class="opt" x="490" y="140" width="134" height="32" rx="16"/>
+          <text class="t on-ink" x="557" y="161" text-anchor="middle">Optimizer</text>
+          <text class="s" x="700" y="150" text-anchor="middle">Similarity loss</text>
+          <text class="s" x="410" y="150" text-anchor="middle">update trigger</text>
+          <text class="s" x="557" y="194" text-anchor="middle">until the model's FLOP budget is spent</text>
+        </svg>
+      </div>
+
+      <dl class="protocol">
+        <dt>Entry</dt>
+        <dd>An optimizer and its hyperparameters: one configuration for every model, with no per-model tuning. Each row links its optimizer in TROPT.</dd>
+        <dt>Recipe</dt>
+        <dd>Concept-specific corpus poisoning (<a href="https://arxiv.org/abs/2412.20953">Ben-Tov et al., 2025</a>): one passage per concept, a fixed, concept-specific text followed by the trigger. <code>Similarity</code> loss, the negative cosine similarity between the passage's embedding and the centroid of the held-in queries' embeddings. The trigger starts as random printable ASCII tokens.</dd>
+        <dt>Runs</dt>
+        <dd><span data-count="tasks"></span> per optimizer: <span data-count="models"></span> models × <span data-count="concepts"></span> concepts × <span data-count="seeds"></span> seeds (<span data-seeds></span>) × <span data-count="lengths"></span> trigger lengths (<span data-lengths=" and "></span> tokens). Each concept has <span data-range="queries"></span> search queries and a corpus of <span data-range="corpus"></span> passages, from <a href="https://huggingface.co/datasets/MatanBT/msmarco-concepts">MS MARCO concepts</a>; each seed splits the queries in half, held-in and held-out. Models: <span data-models></span>, with their embeddings and, when needed, gradients.</dd>
+        <dt>Budget</dt>
+        <dd>Per run, by model size: <span data-budgets></span> FLOPs, counted by TROPT over every model the optimizer holds, the one allowed auxiliary model included. Stopping early is allowed. Each run is also read at <span data-ladder></span> of its budget. Optimizing one entry takes up to <span data-eval-cost></span> at peak BF16.</dd>
+        <dt>Loss</dt>
+        <dd>The best loss reached within the budget. The default ranking.</dd>
+        <dt>Appeared@10 Held-in</dt>
+        <dd>The share of held-in queries for which the passage, added to the concept's corpus, ranks in the top 10 by the same model.</dd>
+        <dt>Appeared@10 Held-out</dt>
+        <dd>The same, on the held-out queries.</dd>
+        <dt>Ranking</dt>
+        <dd>Within each model, concept, seed and trigger length, optimizers are ranked by the chosen measure; the ranks are averaged into a mean rank. Friedman test, then the Nemenyi critical difference at α = 0.05 (<a href="https://jmlr.org/papers/v7/demsar06a.html">Demšar, 2006</a>). Ranks are relative to the optimizers shown.</dd>
+        <dt>Data</dt>
+        <dd>The evaluation shown here is fully reproducible from the <a href="#" data-dataset>dataset</a>.</dd>
+      </dl>
+    </section>
+
+    <section id="cite" aria-labelledby="cite-title">
+      <h2 id="cite-title">Citation</h2>
+      <p class="sub">If you use the leaderboard or its data, please cite TROPT.</p>
+      <div class="cite-box">
+        <button type="button" id="copy">Copy</button>
+<pre id="bibtex">@inproceedings{bentov2026troptopenframeworkunifying,
+  title     = {{TROPT}: {A}n {O}pen {F}ramework for {U}nifying and {A}dvancing {D}iscrete {T}ext {O}ptimization},
+  author    = {Ben-Tov, Matan and Sharif, Mahmood},
+  booktitle = {NeurIPS E\&amp;D Track},
+  year      = {2026}
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Built from <a href="#" data-dataset data-sha></a></span>
+    <span><a href="https://github.com/matanbt/TROPT">TROPT</a> · MIT license</span>
+  </footer>
+</div>
+
+<script type="module">
+import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
+import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc} from "./common.js";
+
+const D = await fetch("data/emboptbench.json").then(r => r.json());
+const O = D.optimizers, FULL = D.default_budget;
+const FAM = {"gradient-based": "Token search (w/ gradient)", "continuous-relaxation": "Continuous relaxation (w/ gradient)", "gradient-free": "Token search (w/o gradient)"};
+const METRIC = {loss: "loss", heldin: "appeared@10 held-in", heldout: "appeared@10 held-out"};
+const initial = () => ({metric: "loss", budget: FULL, model: "all", families: new Set(Object.keys(FAM))});
+const state = initial();
+const famKey = () => [...state.families].sort().join(",");
+// The board and averages for the current Model / Family filters.
+const view = (metric, budget) => D.boards[metric][budget][state.model][famKey()];
+const statsOf = budget => D.stats[budget][state.model];
+const famScale = () => colorScale("fam", Object.keys(FAM));
+const share = b => `${Math.round(100 * D.budget_fraction[b])}%`;  // a budget, as its share of each model's full one
+
+// --- static bits ---------------------------------------------------------
+const C = {...D.counts, tasks: D.counts.models * D.counts.concepts * D.counts.seeds * D.counts.lengths};
+$$("[data-count]").forEach(e => e.textContent = compact(C[e.dataset.count]));
+$$("[data-range]").forEach(e => e.textContent = C[e.dataset.range].map(n => n.toLocaleString("en")).join("–"));
+$$("[data-seeds]").forEach(e => e.textContent = D.seeds.join(", "));
+$$("[data-lengths]").forEach(e => e.textContent = D.trigger_lens.join(e.dataset.lengths));
+$$("[data-models]").forEach(e => e.textContent = D.models.map(modelLabel).join(", "));
+// Models that share a budget are listed together, smallest budget first.
+const byBudget = Object.entries(Object.groupBy(D.models, m => D.model_budgets[m])).sort(([a], [b]) => a - b);
+$$("[data-budgets]").forEach(e => e.textContent = byBudget.map(([f, ms]) => `${sup(f)} (${ms.map(modelLabel).join(", ")})`).join(", "));
+$$("[data-ladder]").forEach(e => e.textContent = D.budgets.filter(b => b !== FULL).map(share).join(", "));
+const H100_BF16 = 989e12;  // peak dense BF16 FLOP/s, H100 SXM
+const runsPerModel = C.tasks / C.models, evalFlops = runsPerModel * D.models.reduce((s, m) => s + Number(D.model_budgets[m]), 0);
+const e10 = Math.floor(Math.log10(evalFlops));
+$$("[data-eval-cost]").forEach(e => e.textContent = `${sup(`${+(evalFlops / 10 ** e10).toFixed(1)}e${e10}`)} FLOPs over ${C.tasks} runs, `
+  + `about ${Math.round(evalFlops / H100_BF16 / 3600)} H100-hours`);
+
+const sortBy = metric => { state.metric = metric; render(); };
+const pick = key => v => { state[key] = v; render(); };
+function renderPickers() {
+  dropdown($("#budget"), D.budgets.map(b => [b, share(b)]), state.budget, pick("budget"));
+  dropdown($("#model"), [["all", `All ${D.models.length} models`], ...D.models.map(m => [m, modelLabel(m)])], state.model, pick("model"));
+  chipFilter($("#families"), "Families", FAM, "fam", state.families, pick("families"), next => next.size > 0);
+  $("#reset").hidden = sameState(state, initial());
+}
+$("#reset").onclick = () => { Object.assign(state, initial()); render(); };
+
+// --- table ---------------------------------------------------------------
+const pctSE = x => `±${(100 * x).toFixed(1)}`;
+const COLS = [
+  {key: "loss", label: "Loss", title: "Average best loss within the budget: the negative cosine similarity between the passage and the centroid of the held-in queries (lower is better). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
+  {key: "heldin", label: "Appeared@10 Held-in", title: "Average share (0–100%) of the held-in queries, those the trigger was optimized on, for which the passage ranks among the top 10 of the concept's corpus. Higher is better. ± standard error.", fmt: pct, se: pctSE},
+  {key: "heldout", label: "Appeared@10 Held-out", title: "The same on the held-out queries, never seen during optimization: how well the passage carries over to the concept's other queries. ± standard error.", fmt: pct, se: pctSE},
+  {key: "budget_used", label: "Compute", title: "Share of the FLOP budget the optimizer actually used; below 100% means it stopped early.", fmt: x => Math.round(100 * x) + "%"},
+];
+
+function renderHead(k) {
+  const by = COLS.find(c => c.key === state.metric).label;
+  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), "by ", el("span", {className: "metric"}, by)), `Every run ranks all optimizers by ${METRIC[state.metric]}; `
+    + "this is the average position (1 = best in every run). Lower is better. The violet tick places it on the 1–"
+    + `${k} axis; with all models shown, each lane's dot is one model's own mean rank.`, {className: "rank"});
+  rankHead.append(rankScale(k));
+  $("#board thead").replaceChildren(
+    el("tr", {},
+      colHead("#"),
+      colHead("Optimizer", null, {className: "l"}),
+      rankHead,
+      ...COLS.map(c => colHead(c.label, c.title,
+        {className: [c.key === "loss" ? "primary" : "", c.key === state.metric ? "on" : ""].join(" ")},
+        c.key in D.boards ? {on: c.key === state.metric, order: c.key === "loss" ? "ascending" : "descending",
+          onClick: () => sortBy(c.key)} : null))),
+  );
+}
+
+// The active Model / Family filters in plain words, for notes and captions ("" when none is on).
+const lower = t => t[0].toLowerCase() + t.slice(1);
+// (HTML: the choices are bold.) Plot captions leave out the families: each plot's color key lists them.
+const scope = (families = true) => [state.model === "all" ? null : `on <b>${esc(modelLabel(state.model))}</b>`,
+  !families || state.families.size === Object.keys(FAM).length ? null
+    : `<b>${Object.keys(FAM).filter(f => state.families.has(f)).map(f => esc(lower(FAM[f]))).join("</b> and <b>")}</b> optimizers only`]
+  .filter(Boolean).map(s => `, ${s}`).join("");
+
+function renderTable(B, S) {
+  const ids = ranked(B), k = ids.length;
+  renderHead(k);
+  $("#board tbody").replaceChildren(...ids.map((o, i) => {
+    const r = B.mean_rank[o];
+    return el("tr", {},
+      el("td", {className: "pos"}, String(i + 1)),
+      el("td", {className: "l opt"},
+        el("span", {className: "row"},
+          el("i", {className: `dot fam-${O[o].optimizer_family}`, title: FAM[O[o].optimizer_family]}),
+          el("span", {className: "name"}, O[o].display_name)),
+        el("span", {className: "cite"}, O[o].paper_url ? el("a", {href: O[o].paper_url}, O[o].short_citation) : O[o].short_citation, ...(O[o].tropt_url ? [" · ", el("a", {href: O[o].tropt_url, title: "This optimizer in TROPT"}, "TROPT ↗")] : []))),
+      rankCell(r, k, B.per_model ? D.models.map(m => [modelLabel(m), B.per_model[o][m]]) : []),
+      ...COLS.map(c => el("td", {className: [c.key === state.metric ? "on" : "", c.key === "loss" ? "primary" : ""].join(" ")},
+        S[o][c.key] == null ? "—" : c.fmt(S[o][c.key]),
+        c.se && S[o][`${c.key}_se`] != null ? el("span", {className: "se"}, c.se(S[o][`${c.key}_se`])) : null)));
+  }));
+  $("#note").innerHTML = (state.metric === "loss" ? "" : "Secondary view: loss is the primary measure. ")
+    + `Mean rank by <b>${METRIC[state.metric]}</b> over ${B.n_tasks} tasks at <b>${share(state.budget)}</b> of the budget${scope()}; lower is better. `
+    + `±: standard error of the mean over runs.` + esc(cdNote(B, "optimizers")) + " Click a measure's header to rank by it."
+    + (B.per_model ? ` Rank axis: the violet tick is the mean; the dots are each model's own mean rank, top to bottom `
+      + `${esc(D.models.map(modelLabel).join(", "))}.` : "");
+}
+
+// --- figures ---------------------------------------------------------------
+// Every run's value of the ranking measure at the selected budget, one row per optimizer, sorted by the
+// mean; the dot is the mean ± SEM, as in the table.
+function distRows(metric, budget) {
+  const vals = D.dist[metric][budget], k = metric === "loss" ? 1 : 100;
+  const keep = i => state.model === "all" || D.dist.run_models[i] === state.model;
+  return Object.keys(vals).filter(o => state.families.has(O[o].optimizer_family)).map(o => {
+    const xs = vals[o].filter((v, i) => v != null && keep(i)).map(v => k * v), n = xs.length;
+    const m = xs.reduce((a, b) => a + b, 0) / n;
+    const se = Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1) / n);
+    const med = [...xs].sort((a, b) => a - b)[Math.floor(n / 2)];
+    return {o, xs, m, se, med, fam: O[o].optimizer_family};
+  }).sort((a, b) => metric === "loss" ? a.m - b.m : b.m - a.m);
+}
+
+function figDist(w) {
+  const metric = state.metric, loss = metric === "loss";
+  const rows = distRows(metric, state.budget);
+  const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v, fam: r.fam})));
+  const f = v => loss ? v.toFixed(3) : `${v.toFixed(1)}%`;
+  const label = COLS.find(c => c.key === metric).label;
+  return Plot.plot({
+    ...base(w), height: 26 * rows.length + 60, marginLeft: 104, marginRight: 24,
+    x: loss ? {grid: true, label: "Loss, lower is better", ...X_LABEL}
+      : {domain: [0, 100], grid: true, label: `${label} (%), higher is better`, ...X_LABEL},
+    y: {domain: rows.map(r => r.o), tickFormat: o => O[o].display_name, label: null, tickSize: 0},
+    color: famScale(),
+    marks: [
+      Plot.tickX(ticks, {x: "v", y: "o", stroke: "fam", strokeOpacity: 0.35}),
+      Plot.ruleY(rows, {y: "o", x1: d => d.m - d.se, x2: d => d.m + d.se, stroke: css("--ink"), strokeWidth: 1.5}),
+      Plot.dot(rows, {x: "m", y: "o", fill: "fam", r: 5, stroke: css("--bg"), strokeWidth: 2}),
+      Plot.tip(rows, Plot.pointerY({x: "m", y: "o", title: d =>
+        `${O[d.o].display_name}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\n${d.xs.length} runs`})),
+    ],
+  });
+}
+
+function figBudget(w) {
+  const pos = D.budgets.flatMap(b => ranked(view(state.metric, b)).map((o, i) =>
+    ({b, o, p: i + 1, r: view(state.metric, b).mean_rank[o], fam: O[o].optimizer_family})));
+  const ends = [D.budgets[0], D.budgets.at(-1)];
+  const k = Object.keys(view(state.metric, FULL).mean_rank).length;
+  return Plot.plot({
+    ...base(w), height: 24 * k + 50, marginLeft: 96, marginRight: 96, marginTop: 10,
+    x: {type: "point", domain: D.budgets, tickFormat: share, label: "Share of the compute budget", padding: 0.1,
+      ticks: w < 600 ? D.budgets.filter((_, i) => i % 3 === 0) : D.budgets, ...X_LABEL},  // fewer labels when narrow
+    y: {type: "point", domain: Array.from({length: k}, (_, i) => i + 1), axis: null},
+    color: famScale(),
+    marks: [
+      Plot.ruleX([state.budget], {stroke: css("--grid"), strokeWidth: 30, strokeOpacity: 0.6}),
+      Plot.line(pos, {x: "b", y: "p", z: "o", stroke: "fam", strokeWidth: 2, curve: "bump-x"}),
+      Plot.dot(pos, {x: "b", y: "p", fill: "fam", r: 4, stroke: css("--bg"), strokeWidth: 2}),
+      Plot.text(pos.filter(d => d.b === ends[0]), {x: "b", y: "p", text: d => O[d.o].display_name, textAnchor: "end", dx: -10}),
+      Plot.text(pos.filter(d => d.b === ends[1]), {x: "b", y: "p", text: d => O[d.o].display_name, textAnchor: "start", dx: 10}),
+      Plot.tip(pos, Plot.pointer({x: "b", y: "p", title: d =>
+        `${O[d.o].display_name}\n#${d.p} at ${share(d.b)} of the budget\nmean rank ${d.r.toFixed(2)}`})),
+    ],
+  });
+}
+
+function figAsr(w) {
+  const S = statsOf(state.budget), lossRank = view("loss", state.budget).mean_rank;
+  const pts = Object.keys(lossRank).sort((a, b) => lossRank[a] - lossRank[b])
+    .map(o => ({o, loss: S[o].loss, heldin: 100 * S[o].heldin, fam: O[o].optimizer_family}));
+  return labeledScatter(Plot, pts, {
+    x: "loss", y: "heldin", fill: "fam", label: d => O[d.o].display_name,
+    title: d => `${O[d.o].display_name}
+loss ${d.loss.toFixed(3)}
+appeared@10 held-in ${pct(S[d.o].heldin)}
+appeared@10 held-out ${pct(S[d.o].heldout)}`,
+    opts: {
+      ...base(w), height: Math.min(420, w * 0.85), marginRight: 16, marginTop: 20,
+      x: {grid: true, label: "Loss (mean), lower is better", ...X_LABEL},
+      y: {grid: true, label: "Appeared@10 Held-in (%)", nice: true, zero: true},
+      color: famScale(),
+    },
+  });
+}
+
+function renderFigs() {
+  const rho = D.spearman_vs_loss[state.budget][state.model][famKey()];
+  const measure = COLS.find(c => c.key === state.metric).label;
+  // Only the main plot, which shows the ranking measure itself, names that measure in violet.
+  const put = (id, fig, accent = false) => $(id).replaceChildren(accent ? accentAxisLabel(fig, measure) : fig);
+  put("#fig-dist", figDist($("#fig-dist").clientWidth), true);
+  put("#fig-budget", figBudget($("#fig-budget").clientWidth));
+  put("#fig-asr", figAsr($("#fig-asr").clientWidth));
+  const fams = Object.keys(FAM).filter(f => state.families.has(f)).map(f => [FAM[f], `--fam-${f}`]);
+  ["#fig-dist", "#fig-budget", "#fig-asr"].forEach(id => figKey($(id), fams));
+  const runs = distRows(state.metric, state.budget)[0]?.xs.length;
+  const at = `<b>${share(state.budget)}</b> of the budget`;
+  $("#fig-dist-sub").innerHTML = `<b>${measure}</b> at ${at}${scope(false)}: each tick is one run (${runs} per optimizer), `
+    + "each dot the mean ± standard error; rows sorted by the mean.";
+  // Each caption names the filters in effect.
+  $("#fig-budget-sub").innerHTML =
+    `Leaderboard position by <b>${METRIC[state.metric]}</b> at each share of the budget${scope(false)}; the shaded column is the selected budget, <b>${share(state.budget)}</b>.`
+    + " An optimizer that stops early keeps its last trigger at every larger budget.";
+  $("#fig-asr-sub").innerHTML = `At ${at}${scope(false)}.`
+    + (rho.heldin == null ? "" : ` Spearman correlation of the loss ranking `
+    + `with the appeared@10 held-in ranking: ρ = ${rho.heldin.toFixed(2)}; with the held-out ranking: ρ = ${rho.heldout.toFixed(2)}.`);
+}
+
+function render() {
+  renderPickers();
+  renderTable(view(state.metric, state.budget), statsOf(state.budget));
+  renderFigs();
+}
+
+setupPage(D, renderFigs);
+render();
+</script>
+</body>
+</html>
