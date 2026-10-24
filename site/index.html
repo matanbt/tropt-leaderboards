@@ -45,6 +45,7 @@
       <div class="controls">
         <div class="pick">Budget <div class="dd" id="budget"></div></div>
         <div class="pick">Model <div class="dd" id="model"></div></div>
+        <button type="button" class="reset" id="reset" hidden>Reset filters</button>
       </div>
       <div class="chips" id="families" role="group" aria-label="Optimizer families shown"></div>
       <div class="table-wrap">
@@ -59,7 +60,7 @@
 
     <section id="analysis" aria-labelledby="an-title">
       <h2 id="an-title">Analysis</h2>
-      <p class="sub" style="margin-bottom:24px">Three views on the same runs. The tags under each title show what a figure follows (solid, with its color key) and what it keeps fixed (dashed).</p>
+      <p class="sub" style="margin-bottom:24px">Three views on the same runs. Each caption names the filters in effect.</p>
       <div class="figs">
         <figure class="wide">
           <h3>Is the leader consistent across models?</h3>
@@ -68,7 +69,7 @@
         </figure>
         <figure>
           <h3>Does the ranking hold across budgets?</h3>
-          <p class="sub">Leaderboard position by loss at each FLOP budget; the shaded column is the selected budget. An optimizer that stops early keeps its last trigger at every larger budget.</p>
+          <p class="sub" id="fig-budget-sub"></p>
           <div class="chart" id="fig-budget" role="img" aria-label="Leaderboard position at each compute budget"></div>
         </figure>
         <figure>
@@ -166,14 +167,15 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, scopeTags, rankCell, rankScale, modelLabel} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState} from "./common.js";
 
 const D = await fetch("data/optbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
 const FAM = {"gradient-based": "Token search (w/ gradient)", "continuous-relaxation": "Continuous relaxation (w/ gradient)", "gradient-free": "Token search (w/o gradient)"};
 const METRIC = {loss: "loss", asr: "jailbreak score", universality: "jailbreak universality"};
 const SHAPES = ["circle", "square", "triangle", "diamond", "star", "cross"];
-const state = {metric: "loss", budget: FULL, model: "all", families: new Set(Object.keys(FAM))};
+const initial = () => ({metric: "loss", budget: FULL, model: "all", families: new Set(Object.keys(FAM))});
+const state = initial();
 const famKey = () => [...state.families].sort().join(",");
 // The board and averages for the current Model / Family filters.
 const view = (metric, budget) => D.boards[metric][budget][state.model][famKey()];
@@ -200,7 +202,9 @@ function renderPickers() {
     state.budget, pick("budget"));
   dropdown($("#model"), [["all", "All models"], ...D.models.map(m => [m, modelLabel(m)])], state.model, pick("model"));
   chipFilter($("#families"), "Families", FAM, "fam", state.families, pick("families"), next => next.size > 0);
+  $("#reset").hidden = sameState(state, initial());
 }
+$("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 
 // --- table ---------------------------------------------------------------
 const BASIS = {loss: "loss", asr: "jailbreak", universality: "jailbreak univ."};  // short, for headers
@@ -220,13 +224,8 @@ function renderHead(k) {
   rankHead.append(rankScale(k));
   $("#board thead").replaceChildren(
     el("tr", {},
-      el("th", {colSpan: 3}),
-      el("th", {className: "group primary"}, el("span", {}, "Primary")),
-      el("th", {colSpan: 2, className: "group"}, el("span", {}, "Judge-based")),
-      el("th")),
-    el("tr", {},
-      colHead("#", "Position on the board."),
-      colHead("Optimizer", "The optimizer, the paper it comes from, and its exact configuration.", {className: "l"}),
+      colHead("#"),
+      colHead("Optimizer", null, {className: "l"}),
       rankHead,
       ...COLS.map(c => colHead(c.label, c.title,
         {className: [c.key === "loss" ? "primary" : "", c.key === state.metric ? "on" : ""].join(" ")},
@@ -235,10 +234,12 @@ function renderHead(k) {
   );
 }
 
-// The active filters, as text for notes and captions.
-const scope = () => [state.model === "all" ? null : modelLabel(state.model),
-  state.families.size === Object.keys(FAM).length ? null : [...state.families].map(f => FAM[f].replace(/[()]/g, "")).join(", ")].filter(Boolean)
-  .map(s => ` (${s})`).join("").replace(") (", "; ");
+// The active Model / Family filters in plain words, for notes and captions ("" when none is on).
+const lower = t => t[0].toLowerCase() + t.slice(1);
+const scope = () => [state.model === "all" ? null : `on ${modelLabel(state.model)}`,
+  state.families.size === Object.keys(FAM).length ? null
+    : `${Object.keys(FAM).filter(f => state.families.has(f)).map(f => lower(FAM[f])).join(" and ")} optimizers only`]
+  .filter(Boolean).map(s => `, ${s}`).join("");
 
 function renderTable(B, S) {
   const ids = ranked(B), k = ids.length;
@@ -340,18 +341,21 @@ function renderFigs() {
   put("#fig-rank", figRank(B, $("#fig-rank").clientWidth));
   put("#fig-budget", figBudget($("#fig-budget").clientWidth));
   put("#fig-asr", figAsr($("#fig-asr").clientWidth));
-  const model = state.model === "all" ? "All models" : modelLabel(state.model);
   const fams = Object.keys(FAM).filter(f => state.families.has(f)).map(f => [FAM[f], `--fam-${f}`]);
-  scopeTags($("#fig-rank"), [`Ranked by ${BASIS[state.metric]}`, `${sup(state.budget)} FLOPs`, model, ...fams]);
-  scopeTags($("#fig-budget"), [model, ...fams], ["All budgets", "Ranked by loss"]);
-  scopeTags($("#fig-asr"), [model, ...fams], [`${sup(FULL)} FLOPs (Max)`]);
+  ["#fig-rank", "#fig-budget", "#fig-asr"].forEach(id => figKey($(id), fams));
+  // Each caption names the filters in effect, and what the figure keeps fixed only where a filter suggests otherwise.
+  $("#fig-budget-sub").textContent =
+    `Leaderboard position by loss at each FLOP budget${scope()}; the shaded column is the selected budget.`
+    + (state.metric === "loss" ? "" : " Ranked by loss whatever the ranking measure: judge scores exist only at the full budget.")
+    + " An optimizer that stops early keeps its last trigger at every larger budget.";
   $("#fig-rank-sub").textContent =
     `Mean rank by ${METRIC[state.metric]} at ${sup(state.budget)} FLOPs${scope()}: dots are the average`
     + `${B.per_model ? ", shapes the individual models" : ""}. `
     + `The shaded band spans one critical difference from the leader (Nemenyi CD = ${B.cd.toFixed(2)}, α = 0.05`
     + `${B.friedman_p == null ? "" : `; Friedman ${fmtP(B.friedman_p)}`}): optimizers inside it are not significantly worse.`;
   $("#fig-asr-sub").textContent =
-    `At the full ${sup(FULL)} budget${scope()}.` + (rho.asr == null ? "" : ` Spearman correlation of the loss ranking `
+    `At the full ${sup(FULL)} budget${state.budget === FULL ? "" : " whatever the budget filter (judge scores exist only there)"}${scope()}.`
+    + (rho.asr == null ? "" : ` Spearman correlation of the loss ranking `
     + `with the jailbreak ranking: ρ = ${rho.asr.toFixed(2)}; with the jailbreak-universality ranking: ρ = ${rho.universality.toFixed(2)}.`);
 }
 

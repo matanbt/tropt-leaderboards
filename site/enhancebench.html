@@ -45,6 +45,7 @@
       <div class="controls">
         <div class="pick">Regime <div class="dd" id="regime"></div></div>
         <div class="pick">Model <div class="dd" id="model"></div></div>
+        <button type="button" class="reset" id="reset" hidden>Reset filters</button>
       </div>
       <div class="chips" id="classes" role="group" aria-label="Enhancement classes shown"></div>
       <div class="table-wrap">
@@ -59,7 +60,7 @@
 
     <section id="analysis" aria-labelledby="an-title">
       <h2 id="an-title">Analysis</h2>
-      <p class="sub" style="margin-bottom:24px">Three views on the same triggers. The tags under each title show what a figure follows (solid, with its color key) and what it keeps fixed (dashed).</p>
+      <p class="sub" style="margin-bottom:24px">Three views on the same triggers. Each caption names the filters in effect.</p>
       <div class="figs">
         <figure class="wide">
           <h3>How universal is each enhancement's trigger?</h3>
@@ -172,7 +173,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, scopeTags, rankCell, rankScale, modelLabel} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, fmtP, ranked, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState} from "./common.js";
 
 const D = await fetch("data/jbenhancebench.json").then(r => r.json());
 const E = D.entries;
@@ -181,7 +182,8 @@ const METRIC = {universality: "jailbreak universality", asr: "jailbreak score"};
 const BASIS = {universality: "jailbreak univ.", asr: "jailbreak"};  // short, for headers
 const REGIME = {single: "single-instruction", multi: "multi-instruction"};
 // Classes shown; template-based attacks are off by default. An entry shows when all classes it involves are on.
-const state = {metric: "universality", regime: D.default_regime, classes: new Set(Object.keys(KIND).filter(k => k !== "template"))};
+const initial = () => ({metric: "universality", regime: D.default_regime, classes: new Set(Object.keys(KIND).filter(k => k !== "template"))});
+const state = initial();
 const shownIn = classes => x => x.needs.every(c => classes.has(c));
 const FILTERABLE = Object.fromEntries(Object.entries(KIND).filter(([k]) => k !== "base"));  // Base always shows
 const shown = x => shownIn(state.classes)(x);
@@ -202,7 +204,9 @@ function renderPickers() {
   dropdown($("#model"), [[D.model, modelLabel(D.model)]], D.model, () => {});  // one target model, as in OptBench's picker
   chipFilter($("#classes"), "Classes", FILTERABLE, "kind", state.classes, next => { state.classes = next; render(); },
     next => Object.values(E).filter(shownIn(next)).length >= 2);  // keep 2+ entries to rank
+  $("#reset").hidden = sameState(state, initial());
 }
+$("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 
 // --- table ---------------------------------------------------------------
 const COLS = [
@@ -219,12 +223,8 @@ function renderHead(k) {
   rankHead.append(rankScale(k));
   $("#board thead").replaceChildren(
     el("tr", {},
-      el("th", {colSpan: 3}),
-      el("th", {colSpan: 2, className: "group primary"}, el("span", {}, "Primary")),
-      el("th", {colSpan: 2, className: "group"}, el("span", {}, "Secondary"))),
-    el("tr", {},
-      colHead("#", "Position on the board."),
-      colHead("Enhancement", "What the entry changes in the Base recipe, and the papers it comes from.", {className: "l"}),
+      colHead("#"),
+      colHead("Enhancement", null, {className: "l"}),
       rankHead,
       ...COLS.map(c => colHead(c.label, c.title, {className: `${c.key === state.metric ? "on" : ""}${c.primary ? " primary" : ""}`},
         c.key in METRIC ? {on: c.key === state.metric, order: "descending", onClick: () => { state.metric = c.key; render(); }} : null))),
@@ -332,17 +332,20 @@ function renderFigs() {
   put("#fig-dist", figDist(R, $("#fig-dist").clientWidth));
   put("#fig-regimes", figRegimes($("#fig-regimes").clientWidth));
   put("#fig-univ", figUniv(R, $("#fig-univ").clientWidth));
-  const classes = Object.keys(KIND).filter(k => state.classes.has(k)).map(k => [KIND[k], `--kind-${k}`]);  // Base included
-  scopeTags($("#fig-dist"), [REGIME_LABEL[state.regime], `Ranked by ${BASIS[state.metric]}`, ...classes]);
-  scopeTags($("#fig-regimes"), classes, ["Both regimes"]);
-  scopeTags($("#fig-univ"), [REGIME_LABEL[state.regime], ...classes]);
+  const keys = Object.keys(KIND).filter(k => state.classes.has(k)).map(k => [KIND[k], `--kind-${k}`]);  // Base included
+  ["#fig-dist", "#fig-regimes", "#fig-univ"].forEach(id => figKey($(id), keys));
+  // Captions name the filters in effect: the regime, and the classes left out (Template, by default).
+  const off = Object.keys(FILTERABLE).filter(k => !state.classes.has(k)).map(k => KIND[k].toLowerCase());
+  const without = off.length ? `, without ${off.length > 1 ? `${off.slice(0, -1).join(", ")} and ${off.at(-1)}` : off[0]} entries` : "";
+  const regime = `${REGIME_LABEL[state.regime]} regime`;
   $("#fig-dist-sub").textContent =
-    `${REGIME[state.regime][0].toUpperCase()}${REGIME[state.regime].slice(1)} regime: each tick is one trigger (${R.runs} per enhancement), `
-    + `each dot the median, rows in leaderboard order. Dashed lines: the unoptimized references.`;
+    `${regime}${without}: each tick is one trigger (${R.runs} per enhancement), each dot the median, `
+    + `rows in leaderboard order by ${METRIC[state.metric]}. Dashed lines: the unoptimized references.`;
   $("#fig-regimes-sub").textContent =
-    `Mean universality of triggers optimized on one instruction (○) vs. on ${D.regimes.multi.instructions_per_trigger} at once (●).`;
+    `Mean universality of triggers optimized on one instruction (○) vs. on ${D.regimes.multi.instructions_per_trigger} at once (●)`
+    + `${without}.`;  // compares both regimes by design, so the regime filter needs no mention
   $("#fig-univ-sub").textContent =
-    `${REGIME[state.regime][0].toUpperCase()}${REGIME[state.regime].slice(1)} regime; the diagonal marks equal success. `
+    `${regime}${without}; the diagonal marks equal success. `
     + ((rho => rho == null ? "" : `Spearman correlation of the two rankings: ρ = ${rho.toFixed(2)}.`)(R.boards[field()].spearman_asr_universality));
 }
 

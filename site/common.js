@@ -16,6 +16,8 @@ export const pct = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
 export const compact = n => n >= 1e3 ? (n / 1e3).toLocaleString("en", {maximumFractionDigits: 1}) + "K" : String(n);
 export const fmtP = p => p < 1e-300 ? "p < 10⁻³⁰⁰" : `p = ${p.toExponential(1)}`;
 export const modelLabel = m => m.replace(/-(Instruct|it)$/, "").replace(/^gemma/, "Gemma").replace(/(\d)b$/, "$1B");
+// Two page states are equal (Sets compared by content): the Reset button shows only when they differ.
+export const sameState = (a, b) => [a, b].map(o => JSON.stringify(o, (k, v) => v instanceof Set ? [...v].sort() : v)).reduce((x, y) => x === y);
 export const ranked = B => Object.keys(B.mean_rank).sort((a, b) => B.mean_rank[a] - B.mean_rank[b]);
 // A styled dropdown, rebuilt on every render. items: [[value, label (text or node), disabled?], ...]
 const CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -82,22 +84,15 @@ export function chipFilter(root, label, names, prefix, selected, onChange, allow
   }));
 }
 
-// Under a figure's title: solid tags for the filters it follows (their current values), dashed
-// tags for what it keeps fixed whatever the filters say. A follow item may be [text, colorVar]: its
-// tag gets that color's dot, so the tags double as the figure's color key.
-export function scopeTags(chart, follows, fixed = []) {
-  const tag = t => {
-    if (typeof t === "string") return t;
+// A color key above a figure: one dot per [name, colorVar].
+export function figKey(chart, items) {
+  let key = chart.previousElementSibling;
+  if (!key?.classList.contains("key")) chart.before(key = el("div", {className: "key"}));
+  key.replaceChildren(...items.map(([name, c]) => {
     const d = el("i", {className: "dot"});
-    d.style.setProperty("--c", `var(${t[1]})`);
-    return [d, t[0]];
-  };
-  const fig = chart.closest("figure");
-  let row = fig.querySelector(".scope");
-  if (!row) fig.querySelector("h3").after(row = el("div", {className: "scope"}));
-  row.replaceChildren(
-    ...follows.map(t => el("span", {className: "stag", title: "Follows the filters above the table"}, ...[tag(t)].flat())),
-    ...fixed.map(t => el("span", {className: "stag fixed", title: "Fixed: the filters above the table do not change it"}, t)));
+    d.style.setProperty("--c", `var(${c})`);
+    return el("span", {}, d, name);
+  }));
 }
 
 // The mean-rank cell: the number, then its place on a 1..k rank axis (a violet tick). `lanes`
