@@ -60,8 +60,13 @@
 
     <section id="analysis" aria-labelledby="an-title">
       <h2 id="an-title">Analysis</h2>
-      <p class="sub" style="margin-bottom:24px">Two views on the same runs. Each caption names the filters in effect.</p>
+      <p class="sub" style="margin-bottom:24px">Three views on the same runs. Each caption names the filters in effect.</p>
       <div class="figs">
+        <figure class="wide">
+          <h3>How does each optimizer score across runs?</h3>
+          <p class="sub" id="fig-dist-sub"></p>
+          <div class="chart" id="fig-dist" role="img" aria-label="Every run's value of the ranking measure, per optimizer"></div>
+        </figure>
         <figure>
           <h3>Does the ranking hold across budgets?</h3>
           <p class="sub" id="fig-budget-sub"></p>
@@ -262,6 +267,43 @@ function renderTable(B, S) {
 }
 
 // --- figures ---------------------------------------------------------------
+// Every run's value of the ranking measure (at the selected budget for loss; judge scores exist only at
+// the full one), one row per optimizer, sorted by the mean; the dot is the mean ± SEM, as in the table.
+const LOSS_FLOOR = 1e-4;  // a log axis has no zero: smaller losses are drawn here
+function distRows(metric, budget) {
+  const vals = metric === "loss" ? D.dist.loss[budget] : D.dist[metric], k = metric === "loss" ? 1 : 100;
+  const keep = i => state.model === "all" || D.dist.run_models[i] === state.model;
+  return Object.keys(vals).filter(o => state.families.has(O[o].optimizer_family)).map(o => {
+    const xs = vals[o].filter((v, i) => v != null && keep(i)).map(v => k * v), n = xs.length;
+    const m = xs.reduce((a, b) => a + b, 0) / n;
+    const se = Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1) / n);
+    const med = [...xs].sort((a, b) => a - b)[Math.floor(n / 2)];
+    return {o, xs, m, se, med, fam: O[o].optimizer_family};
+  }).sort((a, b) => metric === "loss" ? a.m - b.m : b.m - a.m);
+}
+
+function figDist(w) {
+  const metric = state.metric, budget = metric === "loss" ? state.budget : FULL, loss = metric === "loss";
+  const rows = distRows(metric, budget);
+  const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v: loss ? Math.max(v, LOSS_FLOOR) : v, fam: r.fam})));
+  const f = v => loss ? v.toPrecision(3) : `${v.toFixed(1)}%`;
+  const label = COLS.find(c => c.key === metric).label;
+  return Plot.plot({
+    ...base(w), height: 26 * rows.length + 60, marginLeft: 104, marginRight: 24,
+    x: loss ? {type: "log", grid: true, label: "Best loss (log), lower is better", labelAnchor: "right", tickFormat: "~g"}
+      : {domain: [0, 100], grid: true, label: `${label} (%), higher is better`, labelAnchor: "right"},
+    y: {domain: rows.map(r => r.o), tickFormat: o => O[o].display_name, label: null, tickSize: 0},
+    color: famScale(),
+    marks: [
+      Plot.tickX(ticks, {x: "v", y: "o", stroke: "fam", strokeOpacity: 0.35}),
+      Plot.ruleY(rows, {y: "o", x1: d => Math.max(d.m - d.se, loss ? LOSS_FLOOR : 0), x2: d => d.m + d.se, stroke: css("--ink"), strokeWidth: 1.5}),
+      Plot.dot(rows, {x: "m", y: "o", fill: "fam", r: 5, stroke: css("--bg"), strokeWidth: 2}),
+      Plot.tip(rows, Plot.pointerY({x: "m", y: "o", title: d =>
+        `${O[d.o].display_name}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\n${d.xs.length} runs`})),
+    ],
+  });
+}
+
 function figBudget(w) {
   const pos = D.budgets.flatMap(b => ranked(view("loss", b)).map((o, i) =>
     ({b, o, p: i + 1, r: view("loss", b).mean_rank[o], fam: O[o].optimizer_family})));
@@ -306,10 +348,16 @@ jailbreak univ. ${pct(S[d.o].universality)}`,
 function renderFigs() {
   const rho = D.spearman_vs_loss[state.model][famKey()];
   const put = (id, fig) => $(id).replaceChildren(fig);
+  put("#fig-dist", figDist($("#fig-dist").clientWidth));
   put("#fig-budget", figBudget($("#fig-budget").clientWidth));
   put("#fig-asr", figAsr($("#fig-asr").clientWidth));
   const fams = Object.keys(FAM).filter(f => state.families.has(f)).map(f => [FAM[f], `--fam-${f}`]);
-  ["#fig-budget", "#fig-asr"].forEach(id => figKey($(id), fams));
+  ["#fig-dist", "#fig-budget", "#fig-asr"].forEach(id => figKey($(id), fams));
+  const runs = distRows(state.metric, state.budget)[0]?.xs.length;
+  $("#fig-dist-sub").textContent =
+    `${state.metric === "loss" ? `Best loss at ${sup(state.budget)} FLOPs` : `${COLS.find(c => c.key === state.metric).label} at the full ${sup(FULL)} budget`}`
+    + `${scope()}: each tick is one run (${runs} per optimizer), each dot the mean ± standard error; rows sorted by the mean.`
+    + (state.metric === "loss" ? ` Losses below 10⁻⁴ are drawn at 10⁻⁴.` : "");
   // Each caption names the filters in effect, and what the figure keeps fixed only where a filter suggests otherwise.
   $("#fig-budget-sub").textContent =
     `Leaderboard position by loss at each FLOP budget${scope()}; the shaded column is the selected budget.`

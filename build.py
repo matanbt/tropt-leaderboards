@@ -96,6 +96,16 @@ def optbench():
                      for fk, fd in {",".join(fs): md[family[md.index].isin(fs)] for fs in fam_sets}.items()}
                 for mk, md in by_model.items()}
 
+    # Every run's value of each ranking measure, for the distribution plot: one list per optimizer, all in
+    # the same (model, instruction, seed) order; `run_models` names each position's model.
+    def per_run(d, col):
+        w = d.pivot_table(index=task, columns="optimizer_name", values=col)
+        return {o: [None if pd.isna(x) else round(float(x), 4) for x in w[o]] for o in w}, w.index
+    _, run_index = per_run(trig[trig.budget_label == full], "best_loss")
+    dist = {"run_models": [short(m) for m in run_index.get_level_values("model_name")],
+            "loss": {b: per_run(trig[trig.budget_label == b], "best_loss")[0] for b in budgets},
+            **{m: per_run(trig[trig.budget_label == full], col)[0] for m, (col, _) in metrics.items() if m != "loss"}}
+
     def rho(view_a, view_b):  # Spearman of two rankings over the same entries (None below 3 entries)
         a, b = pd.Series(view_a["mean_rank"]), pd.Series(view_b["mean_rank"])
         return round(spearmanr(a, b[a.index]).statistic, 3) if len(a) >= 3 else None
@@ -115,6 +125,7 @@ def optbench():
                        for k in sorted(trig.optimizer_name.unique())},  # entries not yet evaluated stay off the board
         "boards": boards,  # [metric][budget][model or "all"]["fam,fam,..."]
         "stats": stats,  # [budget][model or "all"][optimizer]
+        "dist": dist,  # per-run values: loss[budget][optimizer], asr[optimizer], universality[optimizer]
     }
 
 
