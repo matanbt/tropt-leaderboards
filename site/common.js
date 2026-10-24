@@ -125,7 +125,7 @@ export function rankCell(r, k, lanes = []) {
   return el("td", {className: "score"}, r.toFixed(2), ax);
 }
 // The rank axis's ends, for the header above rankCell.
-export const rankScale = k => el("span", {className: "scale"}, el("span", {}, "1"), el("span", {}, String(k)));
+export const rankScale = k => el("span", {className: "scale"}, el("span", {}, "1"), el("span", {className: "better"}, "← better"), el("span", {}, String(k)));
 
 // A column header whose `tip` explains the measure on hover or keyboard focus. With
 // `sort` = {on, order: "ascending" | "descending", onClick}, clicking the label ranks the board by that column.

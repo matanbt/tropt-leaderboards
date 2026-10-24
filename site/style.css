@@ -158,7 +158,8 @@ th.rank .metric { color: var(--accent); }  /* the part that follows the ranking 
 th .scale { position: relative; display: block; width: 88px; height: 17px; margin: 7px 0 0 auto; font-size: 10px; font-weight: 400; color: var(--muted); }
 th .scale::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border: 1px solid var(--axis); border-bottom: 0; }
 th .scale span { position: absolute; top: 4px; transform: translateX(-50%); }
-th .scale span:first-child { left: 0; color: var(--accent); font-weight: 600; }  /* rank 1: the best */
+th .scale span:first-child { left: 0; }
+th .scale .better { left: 50%; white-space: nowrap; }
 th .scale span:last-child { left: 100%; }
 td .se { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }  /* ± SEM, under the value */
 th.on, td.on { color: var(--ink); }
