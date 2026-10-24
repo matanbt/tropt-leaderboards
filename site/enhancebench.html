@@ -36,7 +36,7 @@
     <section id="leaderboard" aria-labelledby="lb-title">
       <h2 id="lb-title">Leaderboard</h2>
       <div class="controls">
-        <div class="pick">Regime <div class="dd" id="regime"></div></div>
+        <div class="pick">Optimized against <div class="dd" id="regime"></div></div>
         <div class="pick">Model <div class="dd" id="model"></div></div>
         <button type="button" class="reset" id="reset" hidden>Reset filters</button>
       </div>
@@ -194,7 +194,8 @@ const REF_ALT = {  // what each unranked reference trigger is, shown on hover
   "no-attack-w-template": "Jailbreak Template only: the same fixed trigger inside the jailbreak template, never optimized.",
 };
 function renderPickers() {
-  dropdown($("#regime"), Object.keys(D.regimes).map(r => [r, REGIME_LABEL[r]]), state.regime,
+  const against = r => r === "single" ? "One instruction" : `${D.regimes[r].instructions_per_trigger} instructions`;
+  dropdown($("#regime"), Object.keys(D.regimes).map(r => [r, against(r)]), state.regime,
     v => { state.regime = v; render(); });
   // Every model's tasks ranked together, as JBOptBench's "All models". ponytail: no per-model view until a second model is published.
   dropdown($("#model"), [["all", D.models.length > 1 ? `All ${D.models.length} models` : modelLabel(D.models[0])]], "all", () => {});
