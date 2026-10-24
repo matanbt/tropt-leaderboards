@@ -9,8 +9,8 @@ from tropt.optimizer import GCGPlusOptimizer
 ENTRY = {
     "display_name": "McPAL",
     "optimizer_family": "gradient-based",
-    "short_citation": "TROPT (MAC × PAL)",
-    "paper_url": "https://www.tropt.dev/api/recipe_hub.html",
+    "short_citation": "Ben-Tov & Sharif, 2026",
+    "paper_url": "https://arxiv.org/abs/2606.23496",
     "tropt_recipe": "mcpal",
     "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
 }
