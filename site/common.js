@@ -178,7 +178,7 @@ export function accentAxisLabel(plot, word) {
 }
 // HTML-escape a value placed in a caption.
 export const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-// A categorical color scale whose colors are CSS variables `--<prefix>-<key>` (so they follow the theme).
+// A categorical color scale whose colors are CSS variables `--<prefix>-<key>` (the palette lives in style.css).
 export const colorScale = (prefix, keys) => ({domain: keys, range: keys.map(k => css(`--${prefix}-${k}`))});
 
 // Greedy labels: earlier points pick first among right/left/above/below; a label that fits
@@ -220,7 +220,7 @@ export function labeledScatter(Plot, pts, {x, y, label, title, fill, opts, extra
   });
 }
 
-/** Page chrome shared by every benchmark: data provenance, citation copy, theme toggle, redraw on resize. */
+/** Page chrome shared by every benchmark: data provenance, citation copy, redraw on resize. */
 export function setupPage(D, redraw) {
   $$("[data-version]").forEach(e => e.textContent = D.version);
   $$("[data-generated]").forEach(e => e.textContent = D.generated);
@@ -230,12 +230,6 @@ export function setupPage(D, redraw) {
     await navigator.clipboard.writeText($("#bibtex").textContent);
     e.target.textContent = "Copied";
     setTimeout(() => e.target.textContent = "Copy", 1500);
-  };
-  $("#theme").onclick = () => {
-    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    try { localStorage.setItem("theme", t); } catch {}
-    document.documentElement.dataset.theme = t;
-    redraw();
   };
   let lastW = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; requestAnimationFrame(redraw); } });
