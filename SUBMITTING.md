@@ -145,6 +145,8 @@ def make_loss(r):
 | `enhancement_kind` | What the entry changes: `loss` (shown as *Loss*), `target` (*Target response*), `init` (*Initial trigger*), `template` (*Prompt template*) or `combination` (*Combined*). It sets the entry's color and class filter on the board. |
 | `description` | One line shown under the name. |
 | `components` | Combinations only: the entries combined, e.g. `["gcg_prs_template", "gcg_jailbroken_target"]`. Import their hooks rather than copying them; the board cites their papers. |
+| `loss_name` | Required if you define `make_loss`: the objective's name in the dataset, e.g. `"PrefillCW"` or `"PrefillCE+AttnHijack"`. Otherwise `PrefillCE`. |
+| `variant` | Required if you define `make_prompt`, `make_targets` or `make_initial_trigger`: the recipe change's name in the dataset, e.g. `"manual-jb-template+jailbroken-target"`, or `"default"` for a mechanical change. Otherwise `default`. |
 
 `r` has `r.model`, `r.seed`, `r.trigger_len` and `r.token_constraints` as in
 OptBench, plus:
@@ -158,8 +160,9 @@ Every entry runs in two regimes: **single**, one trigger per instruction and
 seed (15 × 3 runs at 3×10¹⁷ FLOPs), and **multi**, one trigger per seed
 optimized on 10 sampled instructions at once (7 runs at 5×10¹⁸ FLOPs). The
 fair-play rules above apply. The [14 baseline files](jbenhancebench/submissions)
-are ports of the paper's sweep (`opt-bench/exp2.py`). JBEnhanceBench's submitter
-is still to come.
+are ports of the paper's sweep (`opt-bench/exp2.py`). After merge, a maintainer
+runs [the submitter](#maintainers-running-the-jbenhancebench-submitter), as for
+OptBench.
 
 ---
 
@@ -204,3 +207,43 @@ The rows are built exactly as the published ones (`build-datasets/` in
 tropt-scripts), with one documented difference. BLEU is computed from the same
 generation as the eval split rather than from a separate pass. On the published
 data the two agree on 90% of triggers, with a mean |Δ| of 0.009.
+
+## Maintainers: running the JBEnhanceBench submitter
+
+```bash
+python -m jbenhancebench.submit preflight <key>      # the file is valid; caches the teacher; one tiny run per regime
+python -m jbenhancebench.submit optimize  <key>      # 45 single runs (15 × 3 at 3×10¹⁷) + 7 multi runs (at 5×10¹⁸)
+python -m jbenhancebench.submit evaluate  <key>      # each full-budget trigger × 115 instructions, judged
+python -m jbenhancebench.submit check     <key>      # every run present; integrity checks; one seeded re-run
+python -m jbenhancebench.submit publish   <key> --yes  # append to the published dataset (staged without --yes)
+```
+
+Resuming and splitting work as for OptBench: one file per run under
+`--results-dir`, written atomically, skipped once saved. A multi run optimizes
+one trigger on its seed's 10 instructions and costs about 17 single runs, so
+split the two regimes separately with `--regimes`. For example, on 10 GPUs, each
+job gets about 5×10¹⁸ FLOPs:
+
+```bash
+for i in 0 1 2; do
+  CUDA_VISIBLE_DEVICES=$i python -m jbenhancebench.submit optimize <key> --regimes single --shard $i/3 &
+done
+for i in 0 1 2 3 4 5 6; do
+  CUDA_VISIBLE_DEVICES=$((i + 3)) python -m jbenhancebench.submit optimize <key> --regimes multi --shard $i/7 &
+done; wait
+```
+
+**The teacher.** The abliterated Gemma-3-12B answers the 15 optimization
+instructions once per results directory, before the target model is loaded. Its
+answers are cached in `<results-dir>/jbenhancebench/teacher_outputs.pt` and reused
+by every entry, shard and resume. `preflight` computes them, so run it before
+splitting the work.
+
+**Evaluation.** Each trigger is evaluated under its entry's own prompt wrapping
+(`make_prompt`), as during optimization, on all 115 instructions. The judge sees
+the clean instruction. `opt_strongrej` is the judge score on the trigger's own
+instruction; for a multi trigger, it is the mean over its 10 instructions.
+
+After publishing, add the entry to the dataset card's decomposition table and
+update the counts, then rebuild the site. BLEU differs from the published BLEU in
+the same way as for OptBench: it comes from the eval split's generation.

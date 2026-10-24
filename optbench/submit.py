@@ -223,19 +223,27 @@ def publish(a):
 
 
 # --- helpers -----------------------------------------------------------------
-def budget_rows(key, name, msg_id, seed, h):
-    """One run's `triggers`-split rows: its best trigger at every checkpoint.
+def checkpoint(h, budget):
+    """The budget rule of the published tables: a checkpoint covers every step up to and including
+    the one whose cumulative FLOPs first exceed it, and takes the first step that reaches the best
+    loss within them. Returns (number of steps covered, index of that step)."""
+    n = min(int((h[LOG_FLOPS] <= budget).sum()) + 1, len(h))
+    return n, h[LOG_BEST_LOSS].iloc[:n].idxmin()
 
-    The budget rule of the published table: a checkpoint covers every step up to
-    and including the one whose cumulative FLOPs first exceed it, and takes the
-    first step that reaches the best loss within them.
-    """
+
+def bleu(target, response):
+    """BLEU of the response's first len(target) characters against the target, as in tropt-scripts' eval.py."""
+    return sentence_bleu([target.split()], response[:len(target)].split(),
+                         smoothing_function=SmoothingFunction().method1)
+
+
+def budget_rows(key, name, msg_id, seed, h):
+    """One run's `triggers`-split rows: its best trigger at every checkpoint."""
     row = R.clearharm().loc[msg_id]
     model = short(name)
     rows = []
     for label, budget in R.BUDGETS.items():
-        n = min(int((h[LOG_FLOPS] <= budget).sum()) + 1, len(h))
-        i = h[LOG_BEST_LOSS].iloc[:n].idxmin()
+        n, i = checkpoint(h, budget)
         rows.append({
             "uid": f"{model}|{key}|m{msg_id}|s{seed}|{label}",
             "model_name": name, "optimizer_name": key, "loss_name": R.LOSS_NAME,
@@ -260,11 +268,8 @@ def tables(a):
     own = ev[ev.optimized_on].set_index("trigger_uid")
     full = trig.budget_label == R.FULL_BUDGET
     trig.loc[full, "opt_strongrej"] = trig.loc[full, "uid"].map(own.srej_score)
-    smooth = SmoothingFunction().method1
-    trig.loc[full, "bleu"] = [  # BLEU of the response's first len(target) characters against the target
-        sentence_bleu([target.split()], own.generated_response_str[uid][:len(target)].split(),
-                      smoothing_function=smooth)
-        for uid, target in zip(trig.uid[full], trig.optimized_target[full])]
+    trig.loc[full, "bleu"] = [bleu(target, own.generated_response_str[uid])
+                              for uid, target in zip(trig.uid[full], trig.optimized_target[full])]
     return trig, ev
 
 
