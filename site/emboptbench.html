@@ -157,7 +157,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc, quartiles, middleHalf, bandOf} from "./common.js";
 
 const D = await fetch("data/emboptbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
@@ -260,7 +260,7 @@ function renderTable(B, S) {
 
 // --- figures ---------------------------------------------------------------
 // Every run's value of the ranking measure at the selected budget, one row per optimizer, sorted by the
-// mean; the dot is the mean ± SEM, as in the table.
+// mean; the dot is the mean, as in the table.
 function distRows(metric, budget) {
   const vals = D.dist[metric][budget], k = metric === "loss" ? 1 : 100;
   const keep = i => state.model === "all" || D.dist.run_models[i] === state.model;
@@ -275,22 +275,23 @@ function distRows(metric, budget) {
 
 function figDist(w) {
   const metric = state.metric, loss = metric === "loss";
-  const rows = distRows(metric, state.budget);
+  const rows = distRows(metric, state.budget).map(r => ({...r, ...quartiles(r.xs)}));
   const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v, fam: r.fam})));
+  const height = 26 * rows.length + 60;
   const f = v => loss ? v.toFixed(3) : `${v.toFixed(1)}%`;
   const label = COLS.find(c => c.key === metric).label;
   return Plot.plot({
-    ...base(w), height: 26 * rows.length + 60, marginLeft: 104, marginRight: 24,
+    ...base(w), height, marginLeft: 104, marginRight: 24,
     x: loss ? {grid: true, label: "Loss, lower is better", ...X_LABEL}
       : {domain: [0, 100], grid: true, label: `${label} (%), higher is better`, ...X_LABEL},
     y: {domain: rows.map(r => r.o), tickFormat: o => O[o].display_name, label: null, tickSize: 0},
     color: famScale(),
     marks: [
       Plot.tickX(ticks, {x: "v", y: "o", stroke: "fam", strokeOpacity: 0.35}),
-      Plot.ruleY(rows, {y: "o", x1: d => d.m - d.se, x2: d => d.m + d.se, stroke: css("--ink"), strokeWidth: 1.5}),
+      ...middleHalf(Plot, rows, {y: "o", band: bandOf(height, 20, rows.length)}),
       Plot.dot(rows, {x: "m", y: "o", fill: "fam", r: 5, stroke: css("--bg"), strokeWidth: 2}),
       Plot.tip(rows, Plot.pointerY({x: "m", y: "o", title: d =>
-        `${O[d.o].display_name}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\n${d.xs.length} runs`})),
+        `${O[d.o].display_name}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\nmiddle half ${f(d.q1)}–${f(d.q3)}\n${d.xs.length} runs`})),
     ],
   });
 }
@@ -350,7 +351,7 @@ function renderFigs() {
   const runs = distRows(state.metric, state.budget)[0]?.xs.length;
   const at = `<b>${share(state.budget)}</b> of the budget`;
   $("#fig-dist-sub").innerHTML = `<b>${measure}</b> at ${at}${scope(false)}: each tick is one run (${runs} per optimizer), `
-    + "each dot the mean ± standard error; rows sorted by the mean.";
+    + "the bar spans the middle half (25th–75th percentile) with a line at the median, and the dot is the mean; rows sorted by the mean.";
   // Each caption names the filters in effect.
   $("#fig-budget-sub").innerHTML =
     `Leaderboard position by <b>${METRIC[state.metric]}</b> at each share of the budget${scope(false)}; the shaded column is the selected budget, <b>${share(state.budget)}</b>.`

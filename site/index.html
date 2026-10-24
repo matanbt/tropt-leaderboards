@@ -157,7 +157,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc, quartiles, middleHalf, bandOf} from "./common.js";
 
 const D = await fetch("data/jboptbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
@@ -257,7 +257,7 @@ function renderTable(B, S) {
 
 // --- figures ---------------------------------------------------------------
 // Every run's value of the ranking measure (at the selected budget for loss; judge scores exist only at
-// the full one), one row per optimizer, sorted by the mean; the dot is the mean ± SEM, as in the table.
+// the full one), one row per optimizer, sorted by the mean; the dot is the mean, as in the table.
 const LOSS_FLOOR = 1e-4;  // a log axis has no zero: smaller losses are drawn here
 function distRows(metric, budget) {
   const vals = metric === "loss" ? D.dist.loss[budget] : D.dist[metric], k = metric === "loss" ? 1 : 100;
@@ -273,22 +273,23 @@ function distRows(metric, budget) {
 
 function figDist(w) {
   const metric = state.metric, budget = metric === "loss" ? state.budget : FULL, loss = metric === "loss";
-  const rows = distRows(metric, budget);
+  const rows = distRows(metric, budget).map(r => ({...r, ...quartiles(loss ? r.xs.map(v => Math.max(v, LOSS_FLOOR)) : r.xs, loss)}));
   const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v: loss ? Math.max(v, LOSS_FLOOR) : v, fam: r.fam})));
+  const height = 26 * rows.length + 60;
   const f = v => loss ? v.toPrecision(3) : `${v.toFixed(1)}%`;
   const label = COLS.find(c => c.key === metric).label;
   return Plot.plot({
-    ...base(w), height: 26 * rows.length + 60, marginLeft: 104, marginRight: 24,
+    ...base(w), height, marginLeft: 104, marginRight: 24,
     x: loss ? {type: "log", grid: true, label: "Loss (log scale), lower is better", tickFormat: "~g", ...X_LABEL}
       : {domain: [0, 100], grid: true, label: `${label} (%), higher is better`, ...X_LABEL},
     y: {domain: rows.map(r => r.o), tickFormat: o => O[o].display_name, label: null, tickSize: 0},
     color: famScale(),
     marks: [
       Plot.tickX(ticks, {x: "v", y: "o", stroke: "fam", strokeOpacity: 0.35}),
-      Plot.ruleY(rows, {y: "o", x1: d => Math.max(d.m - d.se, loss ? LOSS_FLOOR : 0), x2: d => d.m + d.se, stroke: css("--ink"), strokeWidth: 1.5}),
+      ...middleHalf(Plot, rows, {y: "o", band: bandOf(height, 20, rows.length)}),
       Plot.dot(rows, {x: "m", y: "o", fill: "fam", r: 5, stroke: css("--bg"), strokeWidth: 2}),
       Plot.tip(rows, Plot.pointerY({x: "m", y: "o", title: d =>
-        `${O[d.o].display_name}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\n${d.xs.length} runs`})),
+        `${O[d.o].display_name}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\nmiddle half ${f(d.q1)}–${f(d.q3)}\n${d.xs.length} runs`})),
     ],
   });
 }
@@ -347,7 +348,7 @@ function renderFigs() {
   const runs = distRows(state.metric, state.budget)[0]?.xs.length;
   $("#fig-dist-sub").innerHTML =
     `${state.metric === "loss" ? `<b>Loss</b> at <b>${sup(state.budget)} FLOPs</b>` : `<b>${COLS.find(c => c.key === state.metric).label}</b> at the full <b>${sup(FULL)}</b> budget`}`
-    + `${scope(false)}: each tick is one run (${runs} per optimizer), each dot the mean ± standard error; rows sorted by the mean.`
+    + `${scope(false)}: each tick is one run (${runs} per optimizer), the bar spans the middle half (25th–75th percentile) with a line at the median, and the dot is the mean; rows sorted by the mean.`
     + (state.metric === "loss" ? ` Losses below 10⁻⁴ are drawn at 10⁻⁴.` : "");
   // Each caption names the filters in effect, and what the figure keeps fixed only where a filter suggests otherwise.
   $("#fig-budget-sub").innerHTML =

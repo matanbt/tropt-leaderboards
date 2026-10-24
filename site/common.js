@@ -147,6 +147,24 @@ export function colHead(label, tip, props = {}, sort = null) {
 }
 export const base = w => ({width: w, marginBottom: 46, style: {fontFamily: "inherit", fontSize: "12px", background: "transparent"}});
 export const X_LABEL = {labelOffset: 40, labelAnchor: "center"};  // the x label on its own row, under the ticks
+// A row's middle half (25th–75th percentile) and median, on the drawn scale (log10 for a log axis).
+export function quartiles(xs, log = false) {
+  const g = log ? Math.log10 : v => v, ig = log ? v => 10 ** v : v => v;
+  const ys = xs.map(g).sort((a, b) => a - b), n = ys.length;
+  const q = p => { const i = (n - 1) * p, j = Math.floor(i); return ig(ys[j] + (ys[Math.min(j + 1, n - 1)] - ys[j]) * (i - j)); };
+  return {q1: q(.25), med: q(.5), q3: q(.75)};
+}
+// Each row's middle half as a slim bar and its median as a short line, centered in a band of `band` px
+// (see bandOf); drawn over the per-run ticks and under the mean dot.
+export function middleHalf(Plot, rows, {y, band}) {
+  const inset = h => ({insetTop: (band - h) / 2, insetBottom: (band - h) / 2});
+  return [
+    Plot.barX(rows, {y, x1: "q1", x2: "q3", fill: css("--ink-2"), fillOpacity: 0.55, rx: 1.75, ...inset(3.5)}),
+    Plot.tickX(rows, {y, x: "med", stroke: css("--ink"), strokeWidth: 2, ...inset(12)}),
+  ];
+}
+// The height of one row's band in a plot of `n` rows: Plot's band scale pads by 0.1 inside and out.
+export const bandOf = (height, marginTop, n) => 0.9 * (height - marginTop - base(0).marginBottom) / (n + 0.1);
 // Color the part of a plot's axis labels that names the ranking measure, as in the table's header.
 export function accentAxisLabel(plot, word) {
   const span = s => Object.assign(document.createElementNS("http://www.w3.org/2000/svg", "tspan"), {textContent: s});

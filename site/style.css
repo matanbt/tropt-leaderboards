@@ -228,3 +228,6 @@ tr.ref td.opt .name { color: var(--muted); font-weight: 400; }
 /* toggles */
 .switch { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2); cursor: pointer; }
 .switch input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+
+/* inline mark glyphs in figure captions */
+.sub .glyph { width: 0.85em; height: 0.85em; vertical-align: -0.08em; color: var(--ink-2); }

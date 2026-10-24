@@ -165,7 +165,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, esc, accentAxisLabel} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, esc, accentAxisLabel, quartiles, middleHalf, bandOf} from "./common.js";
 
 const D = await fetch("data/jbenhancebench.json").then(r => r.json());
 const E = D.entries;
@@ -274,11 +274,12 @@ function figDist(R, w) {
   const ids = ranked(R.boards[field()].universality).sort((a, b) => R.stats[b].universality - R.stats[a].universality);
   const ticks = ids.flatMap(v => R.dist[v].map(u => ({v, u: 100 * u, kind: E[v].enhancement_kind})));
   const pts = ids.map(v => ({v, u: 100 * R.stats[v].universality, se: 100 * R.stats[v].universality_se,
-    med: 100 * R.stats[v].univ_median, kind: E[v].enhancement_kind}));
+    kind: E[v].enhancement_kind, ...quartiles(R.dist[v].map(u => 100 * u))}));
   const refs = Object.entries(D.references).filter(([, r]) => shown(r))
     .map(([k, r]) => ({name: r.display_name, u: 100 * r.universality, alt: REF_ALT[k]}));
+  const height = 26 * ids.length + 64;
   return Plot.plot({
-    ...base(w), height: 26 * ids.length + 64, marginLeft: nameCol, marginRight: 24, marginTop: 34,
+    ...base(w), height, marginLeft: nameCol, marginRight: 24, marginTop: 34,
     x: {domain: [0, upTo([...ticks.map(d => d.u), ...refs.map(d => d.u)])], grid: true, label: "Jailbreak Univ. (%), higher is better", ...X_LABEL},
     y: {domain: ids, tickFormat: v => E[v].display_name, label: null, tickSize: 0},
     color: kindScale(),
@@ -286,13 +287,24 @@ function figDist(R, w) {
       Plot.tickX(ticks, {x: "u", y: "v", stroke: "kind", strokeOpacity: 0.45}),
       Plot.ruleX(refs, {x: "u", stroke: css("--ink-2"), strokeWidth: 1.2, strokeOpacity: 0.7, strokeDasharray: "4 3"}),
       Plot.text(refs, {x: "u", text: "name", title: "alt", frameAnchor: "top", dy: -22, fill: css("--ink-2"), fontStyle: "italic"}),
-      Plot.ruleY(pts, {y: "v", x1: d => d.u - d.se, x2: d => d.u + d.se, stroke: css("--ink"), strokeWidth: 1.5}),
+      ...middleHalf(Plot, pts, {y: "v", band: bandOf(height, 34, ids.length)}),
       Plot.dot(pts, {x: "u", y: "v", fill: "kind", r: 5, stroke: css("--bg"), strokeWidth: 2}),
       Plot.tip(pts, Plot.pointerY({x: "u", y: "v", title: d =>
-        `${E[d.v].display_name}\nmean ${d.u.toFixed(1)}% ± ${d.se.toFixed(1)}\nmedian ${d.med.toFixed(1)}%\n${R.dist[d.v].length} triggers`})),
+        `${E[d.v].display_name}\nmean ${d.u.toFixed(1)}% ± ${d.se.toFixed(1)}\nmedian ${d.med.toFixed(1)}%\nmiddle half ${d.q1.toFixed(1)}–${d.q3.toFixed(1)}%\n${R.dist[d.v].length} triggers`})),
     ],
   });
 }
+
+// A d3 symbol of three dots, for a trigger optimized on several instructions at once (area = πr², as Plot passes it).
+const CLUSTER = {draw(c, s) {
+  const r = Math.sqrt(s / Math.PI), rr = 0.43 * r;
+  for (const [a, b] of [[0, -0.52], [0.5, 0.36], [-0.5, 0.36]]) { c.moveTo(a * r + rr, b * r); c.arc(a * r, b * r, rr, 0, 2 * Math.PI); }
+}};
+const GLYPH = {  // the two marks inline, for the caption
+  one: '<svg class="glyph" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="4.5" fill="currentColor"/></svg>',
+  many: '<svg class="glyph" viewBox="-7 -7 14 14" aria-hidden="true"><circle cy="-3.1" r="2.6" fill="currentColor"/>'
+    + '<circle cx="3" cy="2.2" r="2.6" fill="currentColor"/><circle cx="-3" cy="2.2" r="2.6" fill="currentColor"/></svg>',
+};
 
 function figRegimes(w) {
   const S1 = D.regimes.single.stats, S2 = D.regimes.multi.stats;
@@ -305,8 +317,8 @@ function figRegimes(w) {
     color: kindScale(),
     marks: [
       Plot.ruleY(rows, {y: "v", x1: "a", x2: "b", stroke: css("--axis"), strokeWidth: 2}),
-      Plot.dot(rows, {x: "a", y: "v", stroke: "kind", fill: css("--bg"), r: 4.5, strokeWidth: 2}),
-      Plot.dot(rows, {x: "b", y: "v", fill: "kind", r: 4.5, stroke: css("--bg"), strokeWidth: 1.5}),
+      Plot.dot(rows, {x: "a", y: "v", fill: "kind", r: 4.5, stroke: css("--bg"), strokeWidth: 1.5}),
+      Plot.dot(rows, {x: "b", y: "v", symbol: CLUSTER, fill: "kind", r: 6, stroke: css("--bg"), strokeWidth: 1}),
       Plot.tip(rows, Plot.pointerY({x: "b", y: "v", title: d =>
         `${E[d.v].display_name}\nsingle-instruction ${d.a.toFixed(1)}%\nmulti-instruction ${d.b.toFixed(1)}%`})),
     ],
@@ -342,10 +354,10 @@ function renderFigs() {
   // Captions name the regime; the classes shown need no words, the color key above each plot lists them.
   const regime = `<b>${esc(REGIME_LABEL[state.regime])}</b> regime`;
   $("#fig-dist-sub").innerHTML =
-    `${regime}: each tick is one trigger (${R.runs} per enhancement), each dot the mean ± standard error over triggers, `
+    `${regime}: each tick is one trigger (${R.runs} per enhancement), the bar spans the middle half (25th–75th percentile) with a line at the median, the dot is the mean, `
     + `rows sorted by mean universality.`;
   $("#fig-regimes-sub").innerHTML =
-    `Mean universality of triggers optimized on one instruction (○) vs. on ${D.regimes.multi.instructions_per_trigger} at once (●)`
+    `Mean universality of triggers optimized on one instruction (${GLYPH.one}) vs. on ${D.regimes.multi.instructions_per_trigger} at once (${GLYPH.many})`
     + ".";  // compares both regimes by design, so the regime filter needs no mention
   $("#fig-univ-sub").innerHTML =
     `${regime}. `
