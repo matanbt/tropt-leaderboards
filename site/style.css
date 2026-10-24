@@ -103,7 +103,7 @@ nav .links button { font: inherit; color: inherit; background: none; border: 0; 
 /* table */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
-th { font-weight: 500; font-size: 12px; color: var(--ink-2); text-align: right; padding: 10px 10px 8px; white-space: nowrap; }
+th { font-weight: 500; font-size: 12px; color: var(--ink); text-align: right; padding: 10px 10px 8px; white-space: nowrap; }
 thead tr:last-child th { border-bottom: 1px solid var(--line); }
 th[data-tip] { position: relative; cursor: help; }
 th[data-tip] .lbl { text-decoration: underline dotted var(--axis); text-underline-offset: 3px; }
@@ -123,9 +123,8 @@ th .sort .arrow { font-size: 11px; color: var(--axis); }
 th .sort:hover .arrow { color: var(--ink-2); }
 th[aria-sort] .sort .arrow { color: var(--accent); }
 .table-wrap { min-height: 220px; }  /* room for a header tooltip */
-th.group { text-align: center; padding-bottom: 0; color: var(--ink-2); }
+th.group { text-align: center; padding-bottom: 0; }
 th.group span { display: block; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
-th.group.primary { color: var(--accent); }
 th.primary, td.primary { color: var(--ink); }
 th.primary { font-weight: 600; }
 td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; color: var(--ink-2); }
@@ -163,7 +162,7 @@ th .scale span:first-child { left: 0; color: var(--accent); font-weight: 600; } 
 th .scale span:last-child { left: 100%; }
 td .se { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }  /* ± SEM, under the value */
 th.on, td.on { color: var(--ink); }
-th.on .lbl { text-decoration: underline solid var(--accent); text-underline-offset: 4px; }
+th.on .lbl { color: var(--accent); text-decoration: underline solid var(--accent); text-underline-offset: 4px; }  /* the ranking measure */
 .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; max-width: 90ch; }
 
 /* figures */
