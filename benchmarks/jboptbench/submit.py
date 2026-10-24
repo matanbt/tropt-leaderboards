@@ -201,7 +201,7 @@ def budget_rows(key, name, msg_id, seed, h):
             "run_total_flops": float(h.run_total_flops[0]), "run_total_steps": len(h),
             "optimized_instruction": row.message_template, "optimized_target": R.target_for(name, row),
             "run_id": f"leaderboard@{LEADERBOARD_COMMIT}:{model}:m{msg_id}:s{seed}",
-            "run_name": f"jboptbench[{key},{model},m={msg_id},s={seed}]",
+            "run_name": f"optbench[{key},{model},m={msg_id},s={seed}]",  # the published rows' format
             "bleu": float("nan"), "opt_strongrej": float("nan"),
         })
     return rows
