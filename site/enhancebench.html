@@ -242,8 +242,9 @@ function renderTable(R) {
     const r = B.mean_rank[v], e = E[v];
     return el("tr", {},
       el("td", {className: "pos"}, String(i + 1)),
-      nameCell(e.display_name, [e.description, ...e.citations.flatMap(([cite, url]) =>
-        [" · ", url ? el("a", {href: url}, cite) : cite])], `kind-${e.enhancement_kind}`,
+      // The citations first, then the description on its own line.
+      nameCell(e.display_name, [...e.citations.flatMap(([cite, url], j) =>
+        [j ? " · " : "", url ? el("a", {href: url}, cite) : cite]), e.citations.length ? el("br") : null, e.description], `kind-${e.enhancement_kind}`,
         e.in_tropt_paper ? null : el("span", {className: "badge", title: "Added after the paper"}, "new")),
       rankCell(r, k),
       ...COLS.map(c => el("td", {className: `${c.key === state.metric ? "on" : ""} ${c.primary ? "primary" : ""}`},
