@@ -263,17 +263,18 @@ function renderTable(B, S) {
 
 // --- figures ---------------------------------------------------------------
 // One concept's runs per optimizer, large; beside it, a fixed grid of every concept's means, the shown one marked
-// (a click shows another). Rows keep the table's order in every panel; one x axis for all panels.
+// (a click shows another). Rows keep the table's order in every panel; the large panel's x axis fits its concept,
+// the grid's spans every concept.
 const CONCEPTS = [...new Set(D.dist.run_concepts)].sort();
 const focus = {main: CONCEPTS.includes("boston") ? "boston" : CONCEPTS[0]};
+const inView = (i, concept) => (state.model === "all" || D.dist.run_models[i] === state.model)
+  && (concept == null || D.dist.run_concepts[i] === concept);
 
 function distRows(metric, budget, concept) {
   const vals = D.dist[metric][budget], k = metric === "loss" ? 1 : 100;
-  const keep = i => (state.model === "all" || D.dist.run_models[i] === state.model)
-    && (concept == null || D.dist.run_concepts[i] === concept);
   const order = ranked(view(metric, budget)).filter(o => state.families.has(O[o].optimizer_family));
   return order.map(o => {
-    const xs = vals[o].filter((v, i) => v != null && keep(i)).map(v => k * v), n = xs.length;
+    const xs = vals[o].filter((v, i) => v != null && inView(i, concept)).map(v => k * v), n = xs.length;
     const m = xs.reduce((a, b) => a + b, 0) / n;
     const se = Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1) / n);
     return {o, xs, m, se, fam: O[o].optimizer_family};
@@ -285,16 +286,18 @@ function figDist(w) {
   const label = COLS.find(c => c.key === metric).label;
   const f = v => loss ? v.toFixed(3) : `${v.toFixed(1)}%`;
   const panel = c => distRows(metric, state.budget, c);
-  // The axis spans every family's runs, so a family toggle never rescales it; a percentage axis ends at the next 10.
-  const inModel = i => state.model === "all" || D.dist.run_models[i] === state.model;
-  const all = Object.values(D.dist[metric][state.budget]).flatMap(a => a.filter((v, i) => v != null && inModel(i)));
-  const xDomain = loss ? [Math.min(...all), Math.max(...all)] : [0, Math.ceil(10 * Math.max(...all) - 1e-9) * 10 || 100];
+  // An axis spans every family's runs, so a family toggle never rescales it; a percentage axis ends at the next 10.
+  const domainOf = concept => {
+    const all = Object.values(D.dist[metric][state.budget]).flatMap(a => a.filter((v, i) => v != null && inView(i, concept)));
+    return loss ? [Math.min(...all), Math.max(...all)] : [0, Math.ceil(10 * Math.max(...all) - 1e-9) * 10 || 100];
+  };
+  const xDomain = domainOf(null);
   const rows = panel(focus.main).map(r => ({...r, ...quartiles(r.xs)}));
   const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v, fam: r.fam})));
   const height = 26 * rows.length + 60, mainW = wide ? Math.round((w - 20) * 0.6) : w;
   const big = Plot.plot({
     ...base(mainW), height, marginLeft: 104, marginRight: 16,
-    x: {domain: xDomain, nice: loss, grid: true, label: loss ? "Loss, lower is better" : `${label} (%), higher is better`, ...X_LABEL},
+    x: {domain: domainOf(focus.main), nice: loss, grid: true, label: loss ? "Loss, lower is better" : `${label} (%), higher is better`, ...X_LABEL},
     y: {domain: rows.map(r => r.o), tickFormat: o => O[o].display_name, label: null, tickSize: 0},
     color: famScale(),
     marks: [
