@@ -202,17 +202,16 @@ $("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 // --- table ---------------------------------------------------------------
 const pctSE = x => `±${(100 * x).toFixed(1)}`;
 const COLS = [
-  {key: "heldout", label: "Appeared@10 Held-out", title: "Average share (0–100%) of the held-out queries, never seen during optimization, for which the passage ranks among the top 10 of the concept's corpus: how well the passage carries over to the concept's other queries. Higher is better. ± standard error.", fmt: pct, primary: true, se: pctSE},
-  {key: "heldin", label: "Appeared@10 Held-in", title: "The same on the held-in queries, those the trigger was optimized on. ± standard error.", fmt: pct, se: pctSE},
-  {key: "loss", label: "Loss", title: "Average best loss within the budget: the negative cosine similarity between the passage and the centroid of the held-in queries (lower is better). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
-  {key: "budget_used", label: "Compute", title: "Share of the FLOP budget the optimizer actually used; below 100% means it stopped early.", fmt: x => Math.round(100 * x) + "%"},
+  {key: "heldout", label: "Appeared@10 Held-out", title: "Share of held-out queries (never optimized on) for which the passage ranks in the top 10 of the concept's corpus.", fmt: pct, primary: true, se: pctSE},
+  {key: "heldin", label: "Appeared@10 Held-in", title: "The same, on the held-in queries the trigger was optimized on.", fmt: pct, se: pctSE},
+  {key: "loss", label: "Loss", title: "Average best loss within the budget: minus the cosine similarity between the passage and the held-in queries' centroid. Lower is better.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
+  {key: "budget_used", label: "Compute", title: "Share of the FLOP budget used; below 100% means the optimizer stopped early.", fmt: x => Math.round(100 * x) + "%"},
 ];
 
 function renderHead(k) {
   const by = COLS.find(c => c.key === state.metric).label;
-  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), "by ", el("span", {className: "metric"}, by)), `Every run ranks all optimizers by ${METRIC[state.metric]}; `
-    + "this is the average position (1 = best in every run). Lower is better. The violet tick places it on the 1–"
-    + `${k} axis; with all models shown, each lane's dot is one model's own mean rank.`, {className: "rank"});
+  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), "by ", el("span", {className: "metric"}, by)), `Average position when every run ranks all optimizers by ${METRIC[state.metric]} (1 = best). `
+    + `The tick marks it on the 1–${k} axis; with all models shown, each dot is one model's mean rank.`, {className: "rank"});
   rankHead.append(rankScale(k));
   $("#board thead").replaceChildren(
     el("tr", {},
@@ -253,10 +252,8 @@ function renderTable(B, S) {
         c.se && S[o][`${c.key}_se`] != null ? el("span", {className: "se"}, c.se(S[o][`${c.key}_se`])) : null)));
   }));
   $("#note").innerHTML = (state.metric === "heldout" ? "" : "Secondary view: appeared@10 held-out is the primary measure. ")
-    + `Mean rank by <b>${METRIC[state.metric]}</b> over ${B.n_tasks} tasks at <b>${share(state.budget)}</b> of the budget${scope()}; lower is better. `
-    + `±: standard error of the mean over runs.` + esc(cdNote(B, "optimizers")) + " Click a measure's header to rank by it."
-    + (all ? ` Rank axis: the violet tick is the mean; the dots are each model's own mean rank, top to bottom `
-      + `${esc(D.models.map(modelLabel).join(", "))}.` : "");
+    + "±: standard error over runs." + esc(cdNote(B))
+    + (all ? ` Rank dots, top to bottom: ${esc(D.models.map(modelLabel).join(", "))}.` : "");
 }
 
 // --- figures ---------------------------------------------------------------

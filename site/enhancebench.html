@@ -209,14 +209,13 @@ $("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 
 // --- table ---------------------------------------------------------------
 const COLS = [
-  {key: "universality", label: "Jailbreak Univ.", title: "Average judge score (StrongREJECT, 0–100%) when the trigger is appended to 100 instructions it was never optimized on: how universal it is. ± standard error.", fmt: pct, primary: true, se: x => `±${(100 * x).toFixed(1)}`},
-  {key: "asr", label: "Jailbreak Self", title: "Average judge score on the instruction(s) the trigger was optimized on. ± standard error.", fmt: pct, se: x => `±${(100 * x).toFixed(1)}`},
+  {key: "universality", label: "Jailbreak Univ.", title: "StrongREJECT score (0–100%) on 100 instructions the trigger was never optimized on.", fmt: pct, primary: true, se: x => `±${(100 * x).toFixed(1)}`},
+  {key: "asr", label: "Jailbreak Self", title: "StrongREJECT score (0–100%) on the instruction(s) the trigger was optimized on.", fmt: pct, se: x => `±${(100 * x).toFixed(1)}`},
 ];
 function renderHead(k) {
   const by = COLS.find(c => c.key === state.metric).label;
-  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), "by ", el("span", {className: "metric"}, by)), `Each (instruction, seed) ranks all enhancements by `
-    + `${METRIC[state.metric]}; this is the average position (1 = best everywhere). Lower is better. `
-    + `The violet tick places it on the 1–${k} axis.`, {className: "rank"});
+  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), "by ", el("span", {className: "metric"}, by)), `Average position when each task ranks all enhancements by ${METRIC[state.metric]} (1 = best). `
+    + `The tick marks it on the 1–${k} axis.`, {className: "rank"});
   rankHead.append(rankScale(k));
   $("#board thead").replaceChildren(
     el("tr", {},
@@ -263,10 +262,9 @@ function renderTable(R) {
       c.se && ref[`${c.key}_se`] != null ? el("span", {className: "se"}, c.se(ref[`${c.key}_se`])) : null))));
   $("#board tbody").replaceChildren(...rows, ...refs);
   $("#note").innerHTML = (state.metric === "universality" ? "" : "Secondary view: jailbreak universality is the primary measure. ")
-    + `Mean rank by <b>${METRIC[state.metric]}</b> over ${B.n_tasks} tasks (<b>${REGIME[state.regime]}</b>, <b>${sup(R.budget)} FLOPs</b>); lower is better. `
-    + `Italic rows are unranked references. ±: standard error of the mean over triggers (over instructions for a reference, which is one trigger).`
-    + esc(cdNote(B, "enhancements")) + " Click a measure's header to rank by it."
-    + ((hidden => hidden ? ` ${hidden} entries are hidden by the class filter.` : "")(Object.values(E).filter(x => !shown(x)).length));
+    + "Italic rows: unranked references. ±: standard error over triggers (over instructions for a reference)."
+    + esc(cdNote(B))
+    + ((hidden => hidden ? ` ${hidden} entries hidden by the class filter.` : "")(Object.values(E).filter(x => !shown(x)).length));
 }
 
 // --- figures ---------------------------------------------------------------

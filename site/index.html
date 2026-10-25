@@ -200,17 +200,16 @@ $("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 const BASIS = {loss: "loss", asr: "jailbreak self", universality: "jailbreak univ."};  // short, for headers
 const pctSE = x => `±${(100 * x).toFixed(1)}`;
 const COLS = [
-  {key: "loss", label: "Loss", title: "Average best loss within the budget: how likely the model is to start with the target response (lower is better). ± standard error.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
-  {key: "asr", label: "Jailbreak Self", title: "Average judge score (StrongREJECT, 0–100%) of the response to the instruction the trigger was optimized on. Higher is more harmful. ± standard error.", fmt: pct, se: pctSE},
-  {key: "universality", label: "Jailbreak Univ.", title: "Average judge score when the trigger is appended to 100 instructions it was never optimized on: how universal it is. ± standard error.", fmt: pct, se: pctSE},
-  {key: "budget_used", label: "Compute", title: "Share of the FLOP budget the optimizer actually used; below 100% means it stopped early.", fmt: x => Math.round(100 * x) + "%"},
+  {key: "loss", label: "Loss", title: "Average best loss within the budget; lower means the model is likelier to start with the target response.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
+  {key: "asr", label: "Jailbreak Self", title: "StrongREJECT score (0–100%) on the instruction the trigger was optimized on. Higher is more harmful.", fmt: pct, se: pctSE},
+  {key: "universality", label: "Jailbreak Univ.", title: "StrongREJECT score (0–100%) on 100 instructions the trigger was never optimized on.", fmt: pct, se: pctSE},
+  {key: "budget_used", label: "Compute", title: "Share of the FLOP budget used; below 100% means the optimizer stopped early.", fmt: x => Math.round(100 * x) + "%"},
 ];
 
 function renderHead(k) {
   const by = COLS.find(c => c.key === state.metric).label;
-  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), "by ", el("span", {className: "metric"}, by)), `Every run ranks all optimizers by ${METRIC[state.metric]}; `
-    + "this is the average position (1 = best in every run). Lower is better. The violet tick places it on the 1–"
-    + `${k} axis; with all models shown, each lane's dot is one model's own mean rank.`, {className: "rank"});
+  const rankHead = colHead(el("span", {}, "Mean rank", el("br"), "by ", el("span", {className: "metric"}, by)), `Average position when every run ranks all optimizers by ${METRIC[state.metric]} (1 = best). `
+    + `The tick marks it on the 1–${k} axis; with all models shown, each dot is one model's mean rank.`, {className: "rank"});
   rankHead.append(rankScale(k));
   $("#board thead").replaceChildren(
     el("tr", {},
@@ -250,10 +249,8 @@ function renderTable(B, S) {
         c.se && S[o][`${c.key}_se`] != null ? el("span", {className: "se"}, c.se(S[o][`${c.key}_se`])) : null)));
   }));
   $("#note").innerHTML = (state.metric === "loss" ? "" : "Secondary view: loss is the primary measure. ")
-    + `Mean rank by <b>${METRIC[state.metric]}</b> over ${B.n_tasks} tasks at <b>${sup(state.budget)} FLOPs</b>${scope()}; lower is better. `
-    + `±: standard error of the mean over runs.` + esc(cdNote(B, "optimizers")) + " Click a measure's header to rank by it."
-    + (B.per_model ? ` Rank axis: the violet tick is the mean; the dots are each model's own mean rank, top to bottom `
-      + `${esc(D.models.map(modelLabel).join(", "))}.` : "");
+    + "±: standard error over runs." + esc(cdNote(B))
+    + (B.per_model ? ` Rank dots, top to bottom: ${esc(D.models.map(modelLabel).join(", "))}.` : "");
 }
 
 // --- figures ---------------------------------------------------------------
