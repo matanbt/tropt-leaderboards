@@ -297,8 +297,10 @@ def emboptbench():
                        for k in sorted(trig.optimizer_name.unique())},
         "boards": boards,  # [metric][budget][model or "all"]["fam,fam,..."]
         "stats": stats,  # [budget][model or "all"][optimizer]
-        # Per-run values of each measure, [metric][budget][optimizer]; `run_models` names each position's model.
+        # Per-run values of each measure, [metric][budget][optimizer]; `run_models` and `run_concepts` name each
+        # position's model and concept.
         "dist": {"run_models": [short(m) for m in run_index.get_level_values("model_name")],
+                 "run_concepts": list(run_index.get_level_values("concept")),
                  **{m: {b: per_run(trig[trig.budget_label == b], col)[0] for b in budgets}
                     for m, (col, _) in metrics.items()}},
     }

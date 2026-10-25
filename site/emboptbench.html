@@ -58,7 +58,7 @@
       <div class="key"></div>
       <div class="figs">
         <figure class="wide">
-          <h3>How does each optimizer score across runs?</h3>
+          <h3>How does each optimizer score on each concept?</h3>
           <p class="sub" id="fig-dist-sub"></p>
           <div class="chart" id="fig-dist" role="img" aria-label="Every run's value of the ranking measure, per optimizer"></div>
         </figure>
@@ -261,42 +261,76 @@ function renderTable(B, S) {
 }
 
 // --- figures ---------------------------------------------------------------
-// Every run's value of the ranking measure at the selected budget, one row per optimizer, sorted by the
-// mean; the dot is the mean, as in the table.
-function distRows(metric, budget) {
+// One concept's runs per optimizer, large; the other concepts as thumbnails of their means (a click swaps one in).
+// Rows keep the table's order in every panel, so a swap never reshuffles them; one x axis for all panels.
+const CONCEPTS = [...new Set(D.dist.run_concepts)].sort();
+const focus = {main: CONCEPTS.includes("boston") ? "boston" : CONCEPTS[0]};
+focus.slots = CONCEPTS.filter(c => c !== focus.main);
+
+function distRows(metric, budget, concept) {
   const vals = D.dist[metric][budget], k = metric === "loss" ? 1 : 100;
-  const keep = i => state.model === "all" || D.dist.run_models[i] === state.model;
-  return Object.keys(vals).filter(o => state.families.has(O[o].optimizer_family)).map(o => {
+  const keep = i => (state.model === "all" || D.dist.run_models[i] === state.model)
+    && (concept == null || D.dist.run_concepts[i] === concept);
+  const order = ranked(view(metric, budget)).filter(o => state.families.has(O[o].optimizer_family));
+  return order.map(o => {
     const xs = vals[o].filter((v, i) => v != null && keep(i)).map(v => k * v), n = xs.length;
     const m = xs.reduce((a, b) => a + b, 0) / n;
     const se = Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1) / n);
-    const med = [...xs].sort((a, b) => a - b)[Math.floor(n / 2)];
-    return {o, xs, m, se, med, fam: O[o].optimizer_family};
-  }).sort((a, b) => metric === "loss" ? a.m - b.m : b.m - a.m);
+    return {o, xs, m, se, fam: O[o].optimizer_family};
+  });
 }
 
 function figDist(w) {
-  const metric = state.metric, loss = metric === "loss";
-  const rows = distRows(metric, state.budget).map(r => ({...r, ...quartiles(r.xs)}));
-  const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v, fam: r.fam})));
-  const height = 26 * rows.length + 60;
-  const f = v => loss ? v.toFixed(3) : `${v.toFixed(1)}%`;
+  const metric = state.metric, loss = metric === "loss", wide = w >= 640;
   const label = COLS.find(c => c.key === metric).label;
-  return Plot.plot({
-    ...base(w), height, marginLeft: 104, marginRight: 24,
-    x: loss ? {grid: true, label: "Loss, lower is better", ...X_LABEL}
-      : {domain: [0, 100], grid: true, label: `${label} (%), higher is better`, ...X_LABEL},
+  const f = v => loss ? v.toFixed(3) : `${v.toFixed(1)}%`;
+  const panel = c => distRows(metric, state.budget, c);
+  const all = panel(null).flatMap(r => r.xs);
+  const xDomain = loss ? [Math.min(...all), Math.max(...all)] : [0, 100];
+  const rows = panel(focus.main).map(r => ({...r, ...quartiles(r.xs)}));
+  const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v, fam: r.fam})));
+  const height = 26 * rows.length + 60, mainW = wide ? Math.round((w - 20) * 0.6) : w;
+  const avg = rs => f(rs.reduce((a, r) => a + r.m, 0) / rs.length);
+  const big = Plot.plot({
+    ...base(mainW), height, marginLeft: 104, marginRight: 16,
+    x: {domain: xDomain, nice: loss, grid: true, label: loss ? "Loss, lower is better" : `${label} (%), higher is better`, ...X_LABEL},
     y: {domain: rows.map(r => r.o), tickFormat: o => O[o].display_name, label: null, tickSize: 0},
     color: famScale(),
     marks: [
-      Plot.tickX(ticks, {x: "v", y: "o", stroke: "fam", strokeOpacity: 0.35}),
+      Plot.tickX(ticks, {x: "v", y: "o", stroke: "fam", strokeOpacity: 0.45}),
       ...middleHalf(Plot, rows, {y: "o", band: bandOf(height, 20, rows.length)}),
       Plot.dot(rows, {x: "m", y: "o", fill: "fam", r: 5, stroke: css("--bg"), strokeWidth: 2}),
       Plot.tip(rows, Plot.pointerY({x: "m", y: "o", title: d =>
-        `${O[d.o].display_name}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\nmiddle half ${f(d.q1)}–${f(d.q3)}\n${d.xs.length} runs`})),
+        `${O[d.o].display_name} on ${focus.main}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\nmiddle half ${f(d.q1)}–${f(d.q3)}\n${d.xs.length} runs`})),
     ],
   });
+  const main = el("div", {className: "focus-main"},
+    el("div", {className: "focus-title"}, el("b", {}, focus.main), el("span", {}, `avg ${avg(rows)}`)), big);
+  // Thumbnails: two columns of four as tall as the large panel (wide), or a strip that scrolls under it.
+  const thumbW = wide ? (w - mainW - 20 - 8) / 2 - 14 : 126, plotH = wide ? Math.max(48, (height + 24 - 3 * 8) / 4 - 30) : 64;
+  const thumbs = el("div", {className: "thumbs"}, ...focus.slots.map((c, i) => {
+    const rs = panel(c);
+    const b = el("button", {type: "button", className: "thumb", title: `Show ${c} large`},
+      el("span", {className: "tt"}, el("b", {}, c), el("span", {}, `avg ${avg(rs)}`)),
+      Plot.plot({width: thumbW, height: plotH, margin: 1, style: {background: "transparent", overflow: "visible"},
+        x: {domain: xDomain, nice: loss, axis: null}, y: {domain: rows.map(r => r.o), axis: null, padding: 0},
+        color: famScale(),
+        marks: [Plot.gridX({stroke: css("--grid")}),
+          Plot.dot(rs, {x: "m", y: "o", fill: "fam", r: Math.min(2.6, plotH / rows.length / 2 + 0.3)})]}));
+    b.dataset.slot = i;
+    return b;
+  }));
+  return el("div", {className: wide ? "focus" : "focus narrow"}, main, thumbs);
 }
+// A click on a thumbnail swaps its concept with the large one; the focus stays on that slot.
+$("#fig-dist").addEventListener("click", e => {
+  const t = e.target.closest("button[data-slot]");
+  if (!t) return;
+  const i = +t.dataset.slot;
+  [focus.main, focus.slots[i]] = [focus.slots[i], focus.main];
+  renderFigs();
+  $(`#fig-dist button[data-slot="${i}"]`)?.focus();
+});
 
 function figBudget(w) {
   const pos = D.budgets.flatMap(b => ranked(view(state.metric, b)).map((o, i) =>
@@ -349,10 +383,11 @@ function renderFigs() {
   put("#fig-asr", figAsr($("#fig-asr").clientWidth));
   const fams = Object.keys(FAM).filter(f => state.families.has(f)).map(f => [FAM[f], `--fam-${f}`]);
   figKey($(".figs"), fams);  // one legend for the section
-  const runs = distRows(state.metric, state.budget)[0]?.xs.length;
+  const runs = distRows(state.metric, state.budget, focus.main)[0]?.xs.length;
   const at = `<b>${share(state.budget)}</b> of the budget`;
-  $("#fig-dist-sub").innerHTML = `<b>${measure}</b> at ${at}${scope(false)}: each tick is one run (${runs} per optimizer), `
-    + "the bar spans the middle half (25th–75th percentile) with a line at the median, and the dot is the mean; rows sorted by the mean.";
+  $("#fig-dist-sub").innerHTML = `<b>${measure}</b> at ${at}${scope(false)}. The large panel is one concept: each tick is one run `
+    + `(${runs} per optimizer), the bar spans the middle half with a line at the median, and the dot is the mean. `
+    + "The thumbnails show the other concepts' means on the same axis; click one to enlarge it. Rows follow the table.";
   // Each caption names the filters in effect.
   $("#fig-budget-sub").innerHTML =
     `Leaderboard position by <b>${METRIC[state.metric]}</b> at each share of the budget${scope(false)}; the shaded column is the selected budget, <b>${share(state.budget)}</b>.`

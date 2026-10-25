@@ -287,3 +287,21 @@ footer { margin: 36px 0 40px; border-top: 0; padding-top: 0; }
 @keyframes breathe { 50% { opacity: .55; } }
 @keyframes appear { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { [data-state] * { animation: none !important; } }
+
+/* EmbOptBench: one concept large, the others as thumbnails beside it (wide) or in a strip under it (narrow) */
+.focus { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; align-items: start; }
+.focus-title { display: flex; justify-content: space-between; align-items: baseline; margin: 0 16px 4px 104px; padding-bottom: 3px;
+  border-bottom: 1.5px solid var(--accent); font-size: 13px; color: var(--muted); }
+.focus-title b { font-size: 15px; color: var(--ink); font-weight: 600; }
+.thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 24px; }
+.thumb { display: block; min-width: 0; font: inherit; text-align: left; color: var(--ink); cursor: pointer;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px 5px; }
+.thumb:hover { background: var(--wash); border-color: var(--axis); }
+.thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.thumb .tt { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; white-space: nowrap; }
+.thumb .tt b { font-weight: 600; }
+.thumb .tt span { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.thumb svg { display: block; pointer-events: none; }
+.focus.narrow { grid-template-columns: minmax(0, 1fr); }
+.focus.narrow .thumbs { display: flex; overflow-x: auto; padding: 2px 2px 6px; }
+.focus.narrow .thumb { flex: none; width: 140px; }
