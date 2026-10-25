@@ -27,10 +27,12 @@
     </div>
   </nav>
 
-  <header class="hero">
-    <div class="eyebrow"><b>JBEnhanceBench <span data-version></span></b><span>updated <span data-generated></span></span></div>
-    <h1>Compare LLM jailbreak enhancement techniques</h1>
-    <p class="sub">Jailbreak enhancements ranked head-to-head at crafting LLM jailbreak suffixes that work on unseen instructions, under one fixed optimizer and one fixed compute budget: only the tweak to the recipe (the loss, the target response, the initial trigger or the prompt template) differs.</p>
+  <header class="hero compact">
+    <div>
+      <h1>Compare LLM jailbreak enhancement techniques</h1>
+      <p class="sub"><span data-count="ranked"></span> enhancements ranked around one fixed optimizer, <span data-optimizer></span>, with <span data-budget></span> FLOPs per run: only the tweak to the recipe differs.</p>
+    </div>
+    <p class="when">JBEnhanceBench <span data-version></span> · updated <span data-generated></span></p>
   </header>
 
   <main>
@@ -191,7 +193,8 @@ const upTo = values => Math.min(100, 10 * Math.ceil(Math.max(...values) / 10 + 0
 
 // --- static bits ---------------------------------------------------------
 const R1 = D.regimes.single;
-const C = {...D.counts, runs: R1.runs, seeds: R1.seeds.length, instructions: R1.runs / R1.seeds.length};
+const C = {...D.counts, runs: R1.runs, seeds: R1.seeds.length, instructions: R1.runs / R1.seeds.length,
+  ranked: Object.keys(D.regimes[D.default_regime].boards[field()].universality.mean_rank).length};  // as the default table
 $$("[data-count]").forEach(e => e.textContent = compact(C[e.dataset.count]));
 $$("[data-model]").forEach(e => e.textContent = D.models.map(modelLabel).join(", "));
 const REGIME_LABEL = {single: "Single-instruction", multi: "Multi-instruction"};
@@ -373,6 +376,8 @@ function render() {
   renderFigs();
 }
 
+$$("[data-optimizer]").forEach(e => e.textContent = D.optimizer.toUpperCase());
+$$("[data-budget]").forEach(e => e.textContent = sup(R1.budget));
 setupPage(D, renderFigs);
 render();
 document.body.dataset.state = "entering";  // drawn: placeholders off, a short fade-in on first paint
