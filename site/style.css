@@ -222,3 +222,52 @@ tr.ref td.opt .name { color: var(--muted); font-weight: 400; }
 
 /* inline mark glyphs in figure captions */
 .sub .glyph { width: 0.85em; height: 0.85em; vertical-align: -0.08em; color: var(--ink-2); }
+
+/* ==== Quiet cards =================================================================================
+   Each section is one white sheet on a stone page; the hero and nav sit on the page itself.
+   Benchmark tabs become a segmented control, the table runs edge to edge inside its sheet.
+   Same system font: the change is in surfaces and spacing only. */
+:root {
+  --page: #efeee9;                 /* the ground the sheets sit on */
+  --bg: #ffffff;                   /* sheet surface: chips, menus and the charts' dot rings follow it */
+  --wash: #f5f4f0;
+  --pad: 32px;                     /* a sheet's inner gutter */
+}
+body { background: var(--page); }
+
+/* nav: no rule, the tabs as a segmented control */
+nav { border-bottom: 0; padding: 22px 0 6px; }
+nav .tabs { gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, var(--page)); }
+nav .tabs a { padding: 4px 12px; }
+nav .tabs a:hover { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+nav .tabs a[aria-current="page"] { background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(11, 11, 11, .06); }
+
+/* hero, on the page */
+.hero { padding: 52px 0 40px; }
+.eyebrow b { background: var(--bg); }
+
+/* sections: sheets */
+main { display: grid; gap: 20px; }
+main > section { min-width: 0; padding: 30px var(--pad) 32px; background: var(--bg); border: 1px solid var(--line); border-radius: 18px; }
+h2 { font-size: 21px; }
+main > section > h2 + .controls { margin-top: 16px; }
+
+/* the table spans its sheet; its first and last columns keep the sheet's gutter */
+#leaderboard .table-wrap { margin: 0 calc(-1 * var(--pad)); border: 0; border-radius: 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+#board th:first-child, #board td:first-child { padding-left: var(--pad); }
+#board th:last-child, #board td:last-child { padding-right: var(--pad); }
+.note { margin-top: 14px; }
+
+/* figures: the wide one set apart from the pair below it */
+.figs { gap: 36px 40px; }
+figure.wide { padding-bottom: 32px; border-bottom: 1px solid var(--line); }
+
+.cite-box { border-radius: 12px; }
+footer { margin: 36px 0 40px; border-top: 0; padding-top: 0; }
+
+@media (max-width: 640px) {  /* phones: sheets run to the screen edges, keeping the page's 16px gutter */
+  :root { --pad: 16px; }
+  main { gap: 12px; }
+  main > section { margin: 0 -16px; border-radius: 0; border-left: 0; border-right: 0; padding-top: 24px; padding-bottom: 24px; }
+}
