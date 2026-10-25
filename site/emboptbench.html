@@ -285,8 +285,10 @@ function figDist(w) {
   const label = COLS.find(c => c.key === metric).label;
   const f = v => loss ? v.toFixed(3) : `${v.toFixed(1)}%`;
   const panel = c => distRows(metric, state.budget, c);
-  const all = panel(null).flatMap(r => r.xs);
-  const xDomain = loss ? [Math.min(...all), Math.max(...all)] : [0, 100];
+  // The axis spans every family's runs, so a family toggle never rescales it; a percentage axis ends at the next 10.
+  const inModel = i => state.model === "all" || D.dist.run_models[i] === state.model;
+  const all = Object.values(D.dist[metric][state.budget]).flatMap(a => a.filter((v, i) => v != null && inModel(i)));
+  const xDomain = loss ? [Math.min(...all), Math.max(...all)] : [0, Math.ceil(10 * Math.max(...all) - 1e-9) * 10 || 100];
   const rows = panel(focus.main).map(r => ({...r, ...quartiles(r.xs)}));
   const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v, fam: r.fam})));
   const height = 26 * rows.length + 60, mainW = wide ? Math.round((w - 20) * 0.6) : w;
