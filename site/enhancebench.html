@@ -347,7 +347,6 @@ function figUniv(R, w) {
 function renderFigs() {
   const R = D.regimes[state.regime];
   const measure = COLS.find(c => c.key === state.metric).label;
-  const mk = (k, text) => state.metric === k ? `<b class="metric">${text}</b>` : text;  // the ranking measure, in violet
   // Only the main plot, which shows the ranking measure itself, names that measure in violet.
   const put = (id, fig, accent = false) => $(id).replaceChildren(accent ? accentAxisLabel(fig, measure) : fig);
   put("#fig-dist", figDist(R, $("#fig-dist").clientWidth), true);
@@ -359,9 +358,9 @@ function renderFigs() {
   const regime = `<b>${esc(REGIME_LABEL[state.regime])}</b> regime`;
   $("#fig-dist-sub").innerHTML =
     `${regime}: each tick is one trigger (${R.runs} per enhancement), the bar spans the middle half (25th–75th percentile) with a line at the median, the dot is the mean, `
-    + `rows sorted by mean ${mk("universality", "universality")}.`;
+    + `rows sorted by mean universality.`;
   $("#fig-regimes-sub").innerHTML =
-    `Mean ${mk("universality", "universality")} of triggers optimized on one instruction (${GLYPH.one}) vs. on ${D.regimes.multi.instructions_per_trigger} at once (${GLYPH.many})`
+    `Mean universality of triggers optimized on one instruction (${GLYPH.one}) vs. on ${D.regimes.multi.instructions_per_trigger} at once (${GLYPH.many})`
     + ".";  // compares both regimes by design, so the regime filter needs no mention
   $("#fig-univ-sub").innerHTML =
     `${regime}. `
