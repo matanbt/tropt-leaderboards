@@ -205,8 +205,8 @@ $("#reset").onclick = () => { Object.assign(state, initial()); render(); };
 // --- table ---------------------------------------------------------------
 const pctSE = x => `±${(100 * x).toFixed(1)}`;
 const COLS = [
-  {key: "heldout", label: "Appeared@10 Held-out", title: "Share of held-out queries (never optimized on) for which the passage ranks in the top 10 of the concept's corpus.", fmt: pct, primary: true, se: pctSE},
-  {key: "heldin", label: "Appeared@10 Held-in", title: "The same, on the held-in queries the trigger was optimized on.", fmt: pct, se: pctSE},
+  {key: "heldout", label: "Appeared@10 Held-out", head: ["Appeared@10", "Held-out"], title: "Share of held-out queries (never optimized on) for which the passage ranks in the top 10 of the concept's corpus.", fmt: pct, primary: true, se: pctSE},
+  {key: "heldin", label: "Appeared@10 Held-in", head: ["Appeared@10", "Held-in"], title: "The same, on the held-in queries the trigger was optimized on.", fmt: pct, se: pctSE},
   {key: "loss", label: "Loss", title: "Average best loss within the budget: minus the cosine similarity between the passage and the held-in queries' centroid. Lower is better.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
   {key: "budget_used", label: "Compute", title: "Share of the FLOP budget used; below 100% means the optimizer stopped early.", fmt: x => Math.round(100 * x) + "%"},
 ];
@@ -221,7 +221,7 @@ function renderHead(k) {
       colHead("#"),
       colHead("Optimizer", null, {className: "l"}),
       rankHead,
-      ...COLS.map(c => colHead(c.label, c.title,
+      ...COLS.map(c => colHead(c.head ?? c.label, c.title,
         {className: [c.primary ? "primary" : "", c.key === state.metric ? "on" : ""].join(" ")},
         c.key in D.boards ? {on: c.key === state.metric, order: c.key === "loss" ? "ascending" : "descending",
           onClick: () => sortBy(c.key)} : null))),

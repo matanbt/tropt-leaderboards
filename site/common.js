@@ -132,9 +132,8 @@ export const rankScale = k => el("span", {className: "scale"}, el("span", {}, "1
 // A column header whose `tip` explains the measure on hover or keyboard focus. With
 // `sort` = {on, order: "ascending" | "descending", onClick}, clicking the label ranks the board by that column.
 export function colHead(label, tip, props = {}, sort = null) {
-  // A two-word label ("Appeared@10 Held-out") takes two lines, keeping its column narrow.
-  const cut = typeof label === "string" ? label.lastIndexOf(" ") : -1;
-  const lbl = el("span", {className: "lbl"}, ...(cut < 0 ? [label] : [label.slice(0, cut), el("br"), label.slice(cut + 1)]));
+  // An array label is one line per item (e.g. ["Appeared@10", "Held-out"], to keep a column narrow).
+  const lbl = el("span", {className: "lbl"}, ...(Array.isArray(label) ? label.flatMap((s, i) => i ? [el("br"), s] : [s]) : [label]));
   const arrow = el("span", {className: "arrow"}, !sort?.on ? "↕" : sort.order === "ascending" ? "↑" : "↓");
   arrow.setAttribute("aria-hidden", "true");
   const th = el("th", {scope: "col", ...props},
