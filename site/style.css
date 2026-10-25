@@ -304,6 +304,10 @@ footer { margin: 36px 0 40px; border-top: 0; padding-top: 0; }
   background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px 5px; }
 .thumb:hover { background: var(--wash); border-color: var(--axis); }
 .thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* the concept shown large: an accent frame and title, like the large panel's title rule */
+.thumb[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg)); cursor: default; }
+.thumb[aria-pressed="true"] .tt b { color: var(--accent); }
 .thumb .tt { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 12px; white-space: nowrap; }
 .thumb .tt b { font-weight: 600; }
 .thumb .tt span { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }

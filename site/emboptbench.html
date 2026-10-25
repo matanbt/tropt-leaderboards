@@ -262,11 +262,10 @@ function renderTable(B, S) {
 }
 
 // --- figures ---------------------------------------------------------------
-// One concept's runs per optimizer, large; the other concepts as thumbnails of their means (a click swaps one in).
-// Rows keep the table's order in every panel, so a swap never reshuffles them; one x axis for all panels.
+// One concept's runs per optimizer, large; beside it, a fixed grid of every concept's means, the shown one marked
+// (a click shows another). Rows keep the table's order in every panel; one x axis for all panels.
 const CONCEPTS = [...new Set(D.dist.run_concepts)].sort();
 const focus = {main: CONCEPTS.includes("boston") ? "boston" : CONCEPTS[0]};
-focus.slots = CONCEPTS.filter(c => c !== focus.main);
 
 function distRows(metric, budget, concept) {
   const vals = D.dist[metric][budget], k = metric === "loss" ? 1 : 100;
@@ -306,30 +305,30 @@ function figDist(w) {
   });
   const main = el("div", {className: "focus-main"},
     el("div", {className: "focus-title"}, el("b", {}, focus.main)), big);
-  // Thumbnails: two columns of four as tall as the large panel (wide), or a strip that scrolls under it.
+  // The grid: two columns of four as tall as the large panel (wide), or a strip that scrolls under it.
   const thumbW = wide ? (w - mainW - 20 - 8) / 2 - 14 : 126, plotH = wide ? Math.max(48, (height + 24 - 3 * 8) / 4 - 30) : 64;
-  const thumbs = el("div", {className: "thumbs"}, ...focus.slots.map((c, i) => {
+  const thumbs = el("div", {className: "thumbs"}, ...CONCEPTS.map(c => {
     const rs = panel(c);
-    const b = el("button", {type: "button", className: "thumb", title: `Show ${c} large`},
+    const b = el("button", {type: "button", className: "thumb", title: c === focus.main ? `${c}, shown large` : `Show ${c} large`},
       el("span", {className: "tt"}, el("b", {}, c)),
       Plot.plot({width: thumbW, height: plotH, margin: 1, style: {background: "transparent", overflow: "visible"},
         x: {domain: xDomain, nice: loss, axis: null}, y: {domain: rows.map(r => r.o), axis: null, padding: 0},
         color: famScale(),
         marks: [Plot.gridX({stroke: css("--grid")}),
           Plot.dot(rs, {x: "m", y: "o", fill: "fam", r: Math.min(2.6, plotH / rows.length / 2 + 0.3)})]}));
-    b.dataset.slot = i;
+    b.dataset.concept = c;
+    b.setAttribute("aria-pressed", String(c === focus.main));
     return b;
   }));
   return el("div", {className: wide ? "focus" : "focus narrow"}, main, thumbs);
 }
-// A click on a thumbnail swaps its concept with the large one; the focus stays on that slot.
+// A click on a concept shows it large; the cells never move, and the focus stays on the clicked one.
 $("#fig-dist").addEventListener("click", e => {
-  const t = e.target.closest("button[data-slot]");
-  if (!t) return;
-  const i = +t.dataset.slot;
-  [focus.main, focus.slots[i]] = [focus.slots[i], focus.main];
+  const t = e.target.closest("button[data-concept]");
+  if (!t || t.dataset.concept === focus.main) return;
+  focus.main = t.dataset.concept;
   renderFigs();
-  $(`#fig-dist button[data-slot="${i}"]`)?.focus();
+  $(`#fig-dist button[data-concept="${focus.main}"]`)?.focus();
 });
 
 function figBudget(w) {
@@ -388,7 +387,7 @@ function renderFigs() {
   const at = `<b>${share(state.budget)}</b> of the budget`;
   $("#fig-dist-sub").innerHTML = `${mk(measure)} at ${at}${scope(false)}. The large panel is one concept: each tick is one run `
     + `(${runs} per optimizer), the bar spans the middle half with a line at the median, and the dot is the mean. `
-    + "The thumbnails show the other concepts' means on the same axis; click one to enlarge it. Rows follow the table.";
+    + "The grid shows every concept's means on the same axis, the large one marked; click a concept to show it. Rows follow the table.";
   // Each caption names the filters in effect.
   $("#fig-budget-sub").innerHTML =
     `Leaderboard position by ${mk(METRIC[state.metric])} at each share of the budget${scope(false)}; the shaded column is the selected budget, <b>${share(state.budget)}</b>.`
