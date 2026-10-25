@@ -162,8 +162,7 @@ th.on .lbl { color: var(--accent); text-decoration: underline solid var(--accent
 .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 32px; }
 figure { margin: 0; min-width: 0; }
 figure.wide { grid-column: 1 / -1; }
-#analysis > .sub { margin-bottom: 10px; }
-#analysis > .key { min-height: 18px; margin-bottom: 24px; }  /* one legend for all the section's figures */
+#analysis > .key { min-height: 18px; margin: 10px 0 24px; }  /* one legend for all the section's figures */
 /* each figure's title, caption and plot sit on rows shared with the figure beside it */
 @supports (grid-template-rows: subgrid) { .figs figure { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; } }
 figure .sub { font-size: 14px; margin: 2px 0 12px; }
