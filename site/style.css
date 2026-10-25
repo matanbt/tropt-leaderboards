@@ -143,7 +143,7 @@ td.score .lane { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radi
 /* the main measure's header: larger, centered over its whole column (number and axis) */
 th.rank { text-align: center; font-size: 16px; font-weight: 600; color: var(--ink); line-height: 1.3; }
 th.rank .lbl { text-decoration: none; }  /* no dotted cue on the big title; its tooltip still shows on hover */
-th.rank .metric { color: var(--accent); }  /* the part that follows the ranking measure */
+th.rank .metric, .sub .metric { color: var(--accent); }  /* the part that follows the ranking measure */
 /* the rank axis's ends above the cells: a bracket with its end ticks, the ranks under them */
 th .scale { display: flex; justify-content: space-between; width: 88px; margin: 6px 0 0 auto; font-size: 10px; font-weight: 400; color: var(--muted); }
 th .scale .better { color: var(--axis); }

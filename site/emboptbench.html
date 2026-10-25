@@ -374,6 +374,7 @@ appeared@10 held-out ${pct(S[d.o].heldout)}`,
 function renderFigs() {
   const rho = D.spearman_vs_loss[state.budget][state.model][famKey()];
   const measure = COLS.find(c => c.key === state.metric).label;
+  const mk = (k, text) => state.metric === k ? `<b class="metric">${text}</b>` : text;  // the ranking measure, in violet
   // Only the main plot, which shows the ranking measure itself, names that measure in violet.
   const put = (id, fig, accent = false) => $(id).replaceChildren(accent ? accentAxisLabel(fig, measure) : fig);
   put("#fig-dist", figDist($("#fig-dist").clientWidth), true);
@@ -383,15 +384,15 @@ function renderFigs() {
   figKey($(".figs"), fams);  // one legend for the section
   const runs = distRows(state.metric, state.budget, focus.main)[0]?.xs.length;
   const at = `<b>${share(state.budget)}</b> of the budget`;
-  $("#fig-dist-sub").innerHTML = `<b>${measure}</b> at ${at}${scope(false)}. The large panel is one concept: each tick is one run `
+  $("#fig-dist-sub").innerHTML = `${mk(state.metric, measure)} at ${at}${scope(false)}. The large panel is one concept: each tick is one run `
     + `(${runs} per optimizer), the bar spans the middle half with a line at the median, and the dot is the mean. `
     + "The thumbnails show the other concepts' means on the same axis; click one to enlarge it. Rows follow the table.";
   // Each caption names the filters in effect.
   $("#fig-budget-sub").innerHTML =
-    `Leaderboard position by <b>${METRIC[state.metric]}</b> at each share of the budget${scope(false)}; the shaded column is the selected budget, <b>${share(state.budget)}</b>.`
+    `Leaderboard position by ${mk(state.metric, METRIC[state.metric])} at each share of the budget${scope(false)}; the shaded column is the selected budget, <b>${share(state.budget)}</b>.`
     + " An optimizer that stops early keeps its last trigger at every larger budget.";
   $("#fig-asr-sub").innerHTML = `At ${at}${scope(false)}.`
-    + (rho.heldin == null ? "" : ` Spearman correlation of the loss and appeared@10 held-in rankings: ρ = ${rho.heldin.toFixed(2)}.`);
+    + (rho.heldin == null ? "" : ` Spearman correlation of the ${mk("loss", "loss")} and ${mk("heldin", "appeared@10 held-in")} rankings: ρ = ${rho.heldin.toFixed(2)}.`);
 }
 
 function render() {

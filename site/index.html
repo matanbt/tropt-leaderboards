@@ -339,6 +339,7 @@ jailbreak univ. ${pct(S[d.o].universality)}`,
 function renderFigs() {
   const rho = D.spearman_vs_loss[state.model][famKey()];
   const measure = COLS.find(c => c.key === state.metric).label;
+  const mk = (k, text) => state.metric === k ? `<b class="metric">${text}</b>` : text;  // the ranking measure, in violet
   // Only the main plot, which shows the ranking measure itself, names that measure in violet.
   const put = (id, fig, accent = false) => $(id).replaceChildren(accent ? accentAxisLabel(fig, measure) : fig);
   put("#fig-dist", figDist($("#fig-dist").clientWidth), true);
@@ -348,17 +349,17 @@ function renderFigs() {
   figKey($(".figs"), fams);  // one legend for the section
   const runs = distRows(state.metric, state.budget)[0]?.xs.length;
   $("#fig-dist-sub").innerHTML =
-    `${state.metric === "loss" ? `<b>Loss</b> at <b>${sup(state.budget)} FLOPs</b>` : `<b>${COLS.find(c => c.key === state.metric).label}</b> at the full <b>${sup(FULL)}</b> budget`}`
+    `${state.metric === "loss" ? `${mk("loss", "Loss")} at <b>${sup(state.budget)} FLOPs</b>` : `${mk(state.metric, measure)} at the full <b>${sup(FULL)}</b> budget`}`
     + `${scope(false)}: each tick is one run (${runs} per optimizer), the bar spans the middle half (25th–75th percentile) with a line at the median, and the dot is the mean; rows sorted by the mean.`
     + (state.metric === "loss" ? ` Losses below 10⁻⁴ are drawn at 10⁻⁴.` : "");
   // Each caption names the filters in effect, and what the figure keeps fixed only where a filter suggests otherwise.
   $("#fig-budget-sub").innerHTML =
-    `Leaderboard position by loss at each FLOP budget${scope(false)}; the shaded column is the selected budget, <b>${sup(state.budget)}</b>.`
+    `Leaderboard position by ${mk("loss", "loss")} at each FLOP budget${scope(false)}; the shaded column is the selected budget, <b>${sup(state.budget)}</b>.`
     + (state.metric === "loss" ? "" : " Ranked by loss whatever the ranking measure: judge scores exist only at the full budget.")
     + " An optimizer that stops early keeps its last trigger at every larger budget.";
   $("#fig-asr-sub").innerHTML =
     `At the full <b>${sup(FULL)}</b> budget${state.budget === FULL ? "" : " whatever the budget filter (judge scores exist only there)"}${scope(false)}.`
-    + (rho.asr == null ? "" : ` Spearman correlation of the loss and jailbreak-self rankings: ρ = ${rho.asr.toFixed(2)}.`);
+    + (rho.asr == null ? "" : ` Spearman correlation of the ${mk("loss", "loss")} and ${mk("asr", "jailbreak-self")} rankings: ρ = ${rho.asr.toFixed(2)}.`);
 }
 
 function render() {
