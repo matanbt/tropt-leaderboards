@@ -7,8 +7,11 @@
 <meta name="description" content="Jailbreak enhancements ranked head-to-head on a fixed optimizer and a fixed compute budget, by how well their triggers work on unseen instructions.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm">
+<link rel="preload" href="data/jbenhancebench.json" as="fetch" crossorigin>
 </head>
-<body>
+<body data-state="loading">
 <div class="wrap">
   <nav>
     <span class="brand"><a href="./" aria-label="Leaderboard home"><img class="mark" src="mark.svg" alt="" width="24" height="24"></a><a href="https://github.com/matanbt/TROPT">TROPT</a> <span>/ <a href="./">leaderboard</a></span></span>
@@ -370,6 +373,8 @@ function render() {
 
 setupPage(D, renderFigs);
 render();
+document.body.dataset.state = "entering";  // drawn: placeholders off, a short fade-in on first paint
+setTimeout(() => delete document.body.dataset.state, 600);
 </script>
 </body>
 </html>

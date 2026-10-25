@@ -271,3 +271,13 @@ footer { margin: 36px 0 40px; border-top: 0; padding-top: 0; }
   main { gap: 12px; }
   main > section { margin: 0 -16px; border-radius: 0; border-left: 0; border-right: 0; padding-top: 24px; padding-bottom: 24px; }
 }
+
+/* Loading: quiet placeholders where the data will land (about their final size), then a short fade-in */
+[data-state="loading"] :is(.table-wrap, .chart) { background: var(--wash); border-radius: 12px; animation: breathe 1.6s ease-in-out infinite; }
+[data-state="loading"] .table-wrap { min-height: 560px; }
+[data-state="loading"] .chart { min-height: 340px; }
+[data-state="loading"] .dd { display: inline-block; width: 150px; height: 34px; border-radius: 8px; background: var(--wash); vertical-align: middle; }
+[data-state="entering"] :is(.table-wrap, .chart, .dd, .chips, [data-version], [data-generated]) { animation: appear .35s ease-out both; }
+@keyframes breathe { 50% { opacity: .55; } }
+@keyframes appear { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { [data-state] * { animation: none !important; } }
