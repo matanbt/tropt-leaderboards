@@ -54,7 +54,8 @@
 
     <section id="analysis" aria-labelledby="an-title">
       <h2 id="an-title">Analysis</h2>
-      <p class="sub" style="margin-bottom:24px">Three views on the same triggers. Each caption names the filters in effect.</p>
+      <p class="sub">Three views on the same triggers. Each caption names the filters in effect.</p>
+      <div class="key"></div>
       <div class="figs">
         <figure class="wide">
           <h3>How universal is each enhancement's trigger?</h3>
@@ -186,6 +187,7 @@ const shown = x => shownIn(state.classes)(x);
 const field = () => [...state.classes].sort().join(",");  // ranks are relative to the entries shown
 const kindScale = () => colorScale("kind", Object.keys(KIND));
 const nameCol = 200;  // left margin for enhancement names in the plots
+const pairHeight = () => 24 * Object.keys(E).filter(v => shown(E[v])).length + 50;  // the two side-by-side figures
 const upTo = values => Math.min(100, 10 * Math.ceil(Math.max(...values) / 10 + 0.3));  // % axis end that fits the data shown
 
 // --- static bits ---------------------------------------------------------
@@ -313,7 +315,7 @@ function figRegimes(w) {
   const ids = Object.keys(E).filter(v => shown(E[v])).sort((a, b) => S1[b].universality - S1[a].universality);
   const rows = ids.map(v => ({v, a: 100 * S1[v].universality, b: 100 * S2[v].universality, kind: E[v].enhancement_kind}));
   return Plot.plot({
-    ...base(w), height: 24 * ids.length + 50, marginLeft: nameCol, marginRight: 16,
+    ...base(w), height: pairHeight(), marginLeft: nameCol, marginRight: 16,
     x: {domain: [0, upTo(rows.flatMap(d => [d.a, d.b]))], grid: true, label: "Mean Jailbreak Univ. (%)", ...X_LABEL},
     y: {domain: ids, tickFormat: v => E[v].display_name, label: null, tickSize: 0},
     color: kindScale(),
@@ -335,7 +337,7 @@ function figUniv(R, w) {
     x: "asr", y: "univ", fill: "kind", label: d => E[d.v].display_name,
     title: d => `${E[d.v].display_name}\njailbreak ${d.asr.toFixed(1)}%\njailbreak univ. ${d.univ.toFixed(1)}%`,
     opts: {
-      ...base(w), height: Math.min(440, w * 0.9), marginRight: 16, marginTop: 20,
+      ...base(w), height: pairHeight(), marginRight: 16, marginTop: 30,
       x: {domain: [0, upTo(pts.map(d => d.asr))], grid: true, label: "Jailbreak Self (%)", ...X_LABEL},
       y: {domain: [0, upTo(pts.map(d => d.univ))], grid: true, label: "Jailbreak Univ. (%)"},
       color: kindScale(),
@@ -352,7 +354,7 @@ function renderFigs() {
   put("#fig-regimes", figRegimes($("#fig-regimes").clientWidth));
   put("#fig-univ", figUniv(R, $("#fig-univ").clientWidth));
   const keys = Object.keys(KIND).filter(k => state.classes.has(k)).map(k => [KIND[k], `--kind-${k}`]);  // Base included
-  ["#fig-dist", "#fig-regimes", "#fig-univ"].forEach(id => figKey($(id), keys));
+  figKey($(".figs"), keys);  // one legend for the section
   // Captions name the regime; the classes shown need no words, the color key above each plot lists them.
   const regime = `<b>${esc(REGIME_LABEL[state.regime])}</b> regime`;
   $("#fig-dist-sub").innerHTML =

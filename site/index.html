@@ -54,7 +54,8 @@
 
     <section id="analysis" aria-labelledby="an-title">
       <h2 id="an-title">Analysis</h2>
-      <p class="sub" style="margin-bottom:24px">Three views on the same runs. Each caption names the filters in effect.</p>
+      <p class="sub">Three views on the same runs. Each caption names the filters in effect.</p>
+      <div class="key"></div>
       <div class="figs">
         <figure class="wide">
           <h3>How does each optimizer score across runs?</h3>
@@ -328,9 +329,9 @@ loss ${d.loss.toFixed(3)}
 jailbreak self ${pct(S[d.o].asr)}
 jailbreak univ. ${pct(S[d.o].universality)}`,
     opts: {
-      ...base(w), height: Math.min(420, w * 0.85), marginRight: 16, marginTop: 20,
-      x: {type: "log", grid: true, label: "Loss (mean, log scale), lower is better", tickFormat: "~g", ...X_LABEL},
-      y: {grid: true, label: "Jailbreak Self (%)", nice: true, zero: true},
+      ...base(w), height: 24 * pts.length + 50, marginRight: 16, marginTop: 30,  // as tall as the budget plot beside it
+      x: {type: "log", grid: true, inset: 10, label: "Loss (mean, log scale), lower is better", tickFormat: "~g", ...X_LABEL},
+      y: {grid: true, inset: 6, label: "Jailbreak Self (%)", nice: true, zero: true},
       color: famScale(),
     },
   });
@@ -345,7 +346,7 @@ function renderFigs() {
   put("#fig-budget", figBudget($("#fig-budget").clientWidth));
   put("#fig-asr", figAsr($("#fig-asr").clientWidth));
   const fams = Object.keys(FAM).filter(f => state.families.has(f)).map(f => [FAM[f], `--fam-${f}`]);
-  ["#fig-dist", "#fig-budget", "#fig-asr"].forEach(id => figKey($(id), fams));
+  figKey($(".figs"), fams);  // one legend for the section
   const runs = distRows(state.metric, state.budget)[0]?.xs.length;
   $("#fig-dist-sub").innerHTML =
     `${state.metric === "loss" ? `<b>Loss</b> at <b>${sup(state.budget)} FLOPs</b>` : `<b>${COLS.find(c => c.key === state.metric).label}</b> at the full <b>${sup(FULL)}</b> budget`}`

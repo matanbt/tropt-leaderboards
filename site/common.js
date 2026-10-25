@@ -187,33 +187,65 @@ export const SPOTS = [
   {dx: -9, dy: 0, textAnchor: "end", box: (x, y, w) => [x - 9 - w, y - 7, x - 9, y + 7]},
   {dx: 0, dy: -14, textAnchor: "middle", box: (x, y, w) => [x - w / 2, y - 21, x + w / 2, y - 7]},
   {dx: 0, dy: 14, textAnchor: "middle", box: (x, y, w) => [x - w / 2, y + 7, x + w / 2, y + 21]},
+  // diagonals, for points in a cluster
+  {dx: 7, dy: -12, textAnchor: "start", box: (x, y, w) => [x + 7, y - 19, x + 7 + w, y - 5]},
+  {dx: 7, dy: 12, textAnchor: "start", box: (x, y, w) => [x + 7, y + 5, x + 7 + w, y + 19]},
+  {dx: -7, dy: -12, textAnchor: "end", box: (x, y, w) => [x - 7 - w, y - 19, x - 7, y - 5]},
+  {dx: -7, dy: 12, textAnchor: "end", box: (x, y, w) => [x - 7 - w, y + 5, x - 7, y + 19]},
 ];
 const ctx = document.createElement("canvas").getContext("2d");
-export function placeLabels(pts, px, py, label, [left, right]) {
+export function placeLabels(pts, px, py, label, [left, right], [top, bottom]) {
   ctx.font = `12px ${getComputedStyle(document.body).fontFamily}`;
   const taken = pts.map(p => [px(p) - 7, py(p) - 7, px(p) + 7, py(p) + 7]);
-  const free = b => b[0] >= left && b[2] <= right && !taken.some(t => b[0] < t[2] && t[0] < b[2] && b[1] < t[3] && t[1] < b[3]);
+  const free = b => b[0] >= left && b[2] <= right && b[1] >= top && b[3] <= bottom
+    && !taken.some(t => b[0] < t[2] && t[0] < b[2] && b[1] < t[3] && t[1] < b[3]);
+  // Dots that overlap share one label ("McPAL, PAL"), at the first of them in `pts`.
+  const lead = new Map();
+  for (const p of pts) lead.set(p, pts.find(q => lead.get(q) === q && Math.hypot(px(p) - px(q), py(p) - py(q)) < 8) ?? p);
   return pts.map(p => {
-    const w = ctx.measureText(label(p)).width;
-    const spot = SPOTS.find(s => free(s.box(px(p), py(p), w)));
-    if (spot) taken.push(spot.box(px(p), py(p), w));
-    return {...p, spot};
+    if (lead.get(p) !== p) return {...p};
+    const text = pts.filter(q => lead.get(q) === p).map(label).join(", ");
+    const [x0, y0, w] = [px(p), py(p), ctx.measureText(text).width];
+    const spot = SPOTS.find(s => free(s.box(x0, y0, w)));
+    if (spot) {
+      taken.push(spot.box(x0, y0, w));
+      return {...p, spot, text};
+    }
+    // No room beside the dot (a cluster): a ring further out, with a leader line back to the dot.
+    for (const r of [26, 38]) for (const [ux, uy] of FAR) {
+      const [ax, ay] = [x0 + r * ux, y0 + r * uy];
+      const anchor = ux > 0.1 ? "start" : ux < -0.1 ? "end" : "middle";
+      const bx = anchor === "start" ? ax : anchor === "end" ? ax - w : ax - w / 2;
+      const box = [bx, ay - 7, bx + w, ay + 7];
+      if (!free(box)) continue;
+      taken.push(box);
+      return {...p, text, far: {anchor, ax, ay, lx: [x0 + 7 * ux, ax - 3 * ux], ly: [y0 + 7 * uy, ay - 3 * uy]}};
+    }
+    return {...p};
   });
 }
+const FAR = [[1, 0], [-1, 0], [0.7, -0.7], [0.7, 0.7], [-0.7, -0.7], [-0.7, 0.7], [0, -1], [0, 1]];
 
 // Scatter with direct labels: `x`, `y` are field names; `label(d)` and `title(d)` are text.
 export function labeledScatter(Plot, pts, {x, y, label, title, fill, opts, extra = []}) {
   const dots = Plot.dot(pts, {x, y, fill, r: 5.5, stroke: css("--bg"), strokeWidth: 2});
   const probe = Plot.plot({...opts, marks: [dots]});
   const [sx, sy] = [probe.scale("x"), probe.scale("y")];
-  const placed = placeLabels(pts, p => sx.apply(p[x]), p => sy.apply(p[y]), label, sx.range);
+  const placed = placeLabels(pts, p => sx.apply(p[x]), p => sy.apply(p[y]), label, sx.range,
+    [Math.min(...sy.range), Math.max(...sy.range)]);
+  const far = placed.filter(p => p.far);
   return Plot.plot({
     ...opts,
+    x: {...opts.x, domain: sx.domain}, y: {...opts.y, domain: sy.domain},  // the probe's scales: far labels don't stretch them
     marks: [
       ...extra,
+      Plot.link(far, {x1: d => sx.invert(d.far.lx[0]), y1: d => sy.invert(d.far.ly[0]),
+        x2: d => sx.invert(d.far.lx[1]), y2: d => sy.invert(d.far.ly[1]), stroke: css("--axis"), strokeWidth: 0.8}),
       dots,
       ...SPOTS.map(s => Plot.text(placed.filter(p => p.spot === s), {
-        x, y, text: label, dx: s.dx, dy: s.dy, textAnchor: s.textAnchor, fill: css("--ink-2")})),
+        x, y, text: "text", dx: s.dx, dy: s.dy, textAnchor: s.textAnchor, fill: css("--ink-2")})),
+      ...["start", "end", "middle"].map(a => Plot.text(far.filter(p => p.far.anchor === a), {
+        x: d => sx.invert(d.far.ax), y: d => sy.invert(d.far.ay), text: "text", textAnchor: a, fill: css("--ink-2")})),
       Plot.tip(pts, Plot.pointer({x, y, title})),
     ],
   });

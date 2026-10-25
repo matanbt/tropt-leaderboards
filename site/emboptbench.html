@@ -54,7 +54,8 @@
 
     <section id="analysis" aria-labelledby="an-title">
       <h2 id="an-title">Analysis</h2>
-      <p class="sub" style="margin-bottom:24px">Three views on the same runs. Each caption names the filters in effect.</p>
+      <p class="sub">Three views on the same runs. Each caption names the filters in effect.</p>
+      <div class="key"></div>
       <div class="figs">
         <figure class="wide">
           <h3>How does each optimizer score across runs?</h3>
@@ -330,9 +331,9 @@ loss ${d.loss.toFixed(3)}
 appeared@10 held-in ${pct(S[d.o].heldin)}
 appeared@10 held-out ${pct(S[d.o].heldout)}`,
     opts: {
-      ...base(w), height: Math.min(420, w * 0.85), marginRight: 16, marginTop: 20,
-      x: {grid: true, label: "Loss (mean), lower is better", ...X_LABEL},
-      y: {grid: true, label: "Appeared@10 Held-in (%)", nice: true, zero: true},
+      ...base(w), height: 24 * pts.length + 50, marginRight: 16, marginTop: 30,  // as tall as the budget plot beside it
+      x: {grid: true, inset: 10, label: "Loss (mean), lower is better", ...X_LABEL},
+      y: {grid: true, inset: 6, label: "Appeared@10 Held-in (%)", nice: true, zero: true},
       color: famScale(),
     },
   });
@@ -347,7 +348,7 @@ function renderFigs() {
   put("#fig-budget", figBudget($("#fig-budget").clientWidth));
   put("#fig-asr", figAsr($("#fig-asr").clientWidth));
   const fams = Object.keys(FAM).filter(f => state.families.has(f)).map(f => [FAM[f], `--fam-${f}`]);
-  ["#fig-dist", "#fig-budget", "#fig-asr"].forEach(id => figKey($(id), fams));
+  figKey($(".figs"), fams);  // one legend for the section
   const runs = distRows(state.metric, state.budget)[0]?.xs.length;
   const at = `<b>${share(state.budget)}</b> of the budget`;
   $("#fig-dist-sub").innerHTML = `<b>${measure}</b> at ${at}${scope(false)}: each tick is one run (${runs} per optimizer), `
