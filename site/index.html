@@ -358,8 +358,7 @@ function renderFigs() {
     + " An optimizer that stops early keeps its last trigger at every larger budget.";
   $("#fig-asr-sub").innerHTML =
     `At the full <b>${sup(FULL)}</b> budget${state.budget === FULL ? "" : " whatever the budget filter (judge scores exist only there)"}${scope(false)}.`
-    + (rho.asr == null ? "" : ` Spearman correlation of the loss ranking `
-    + `with the jailbreak-self ranking: ρ = ${rho.asr.toFixed(2)}; with the jailbreak-universality ranking: ρ = ${rho.universality.toFixed(2)}.`);
+    + (rho.asr == null ? "" : ` Spearman correlation of the loss and jailbreak-self rankings: ρ = ${rho.asr.toFixed(2)}.`);
 }
 
 function render() {

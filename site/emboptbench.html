@@ -392,8 +392,7 @@ function renderFigs() {
     `Leaderboard position by <b>${METRIC[state.metric]}</b> at each share of the budget${scope(false)}; the shaded column is the selected budget, <b>${share(state.budget)}</b>.`
     + " An optimizer that stops early keeps its last trigger at every larger budget.";
   $("#fig-asr-sub").innerHTML = `At ${at}${scope(false)}.`
-    + (rho.heldin == null ? "" : ` Spearman correlation of the loss ranking `
-    + `with the appeared@10 held-in ranking: ρ = ${rho.heldin.toFixed(2)}; with the held-out ranking: ρ = ${rho.heldout.toFixed(2)}.`);
+    + (rho.heldin == null ? "" : ` Spearman correlation of the loss and appeared@10 held-in rankings: ρ = ${rho.heldin.toFixed(2)}.`);
 }
 
 function render() {
