@@ -289,7 +289,6 @@ function figDist(w) {
   const rows = panel(focus.main).map(r => ({...r, ...quartiles(r.xs)}));
   const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v, fam: r.fam})));
   const height = 26 * rows.length + 60, mainW = wide ? Math.round((w - 20) * 0.6) : w;
-  const avg = rs => f(rs.reduce((a, r) => a + r.m, 0) / rs.length);
   const big = Plot.plot({
     ...base(mainW), height, marginLeft: 104, marginRight: 16,
     x: {domain: xDomain, nice: loss, grid: true, label: loss ? "Loss, lower is better" : `${label} (%), higher is better`, ...X_LABEL},
@@ -304,13 +303,13 @@ function figDist(w) {
     ],
   });
   const main = el("div", {className: "focus-main"},
-    el("div", {className: "focus-title"}, el("b", {}, focus.main), el("span", {}, `avg ${avg(rows)}`)), big);
+    el("div", {className: "focus-title"}, el("b", {}, focus.main)), big);
   // Thumbnails: two columns of four as tall as the large panel (wide), or a strip that scrolls under it.
   const thumbW = wide ? (w - mainW - 20 - 8) / 2 - 14 : 126, plotH = wide ? Math.max(48, (height + 24 - 3 * 8) / 4 - 30) : 64;
   const thumbs = el("div", {className: "thumbs"}, ...focus.slots.map((c, i) => {
     const rs = panel(c);
     const b = el("button", {type: "button", className: "thumb", title: `Show ${c} large`},
-      el("span", {className: "tt"}, el("b", {}, c), el("span", {}, `avg ${avg(rs)}`)),
+      el("span", {className: "tt"}, el("b", {}, c)),
       Plot.plot({width: thumbW, height: plotH, margin: 1, style: {background: "transparent", overflow: "visible"},
         x: {domain: xDomain, nice: loss, axis: null}, y: {domain: rows.map(r => r.o), axis: null, padding: 0},
         color: famScale(),
