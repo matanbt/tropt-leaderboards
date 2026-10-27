@@ -30,7 +30,7 @@
   <header class="hero compact">
     <div>
       <h1>Compare LLM jailbreak enhancement techniques</h1>
-      <p class="sub"><span data-count="ranked"></span> enhancements ranked around one fixed optimizer, <span data-optimizer></span>, with <span data-budget></span> FLOPs per run: only the tweak to the recipe differs.</p>
+      <p class="sub">One fixed optimizer, <span data-optimizer></span>, crafts <span data-count="runs"></span> jailbreak triggers per enhancement, every one against a single harmful instruction, on <span data-model></span> under the same FLOP budget: only the enhancement differs.</p>
     </div>
     <p class="when">JBEnhanceBench <span data-version></span> · updated <span data-generated></span></p>
   </header>
@@ -171,7 +171,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, esc, accentAxisLabel, quartiles, middleHalf, bandOf} from "./common.js";
+import {$, $$, css, el, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, esc, accentAxisLabel, quartiles, middleHalf, bandOf} from "./common.js";
 
 const D = await fetch("data/jbenhancebench.json").then(r => r.json());
 const E = D.entries;
@@ -193,8 +193,7 @@ const upTo = values => Math.min(100, 10 * Math.ceil(Math.max(...values) / 10 + 0
 
 // --- static bits ---------------------------------------------------------
 const R1 = D.regimes.single;
-const C = {...D.counts, runs: R1.runs, seeds: R1.seeds.length, instructions: R1.runs / R1.seeds.length,
-  ranked: Object.keys(D.regimes[D.default_regime].boards[field()].universality.mean_rank).length};  // as the default table
+const C = {...D.counts, runs: R1.runs, seeds: R1.seeds.length, instructions: R1.runs / R1.seeds.length};
 $$("[data-count]").forEach(e => e.textContent = compact(C[e.dataset.count]));
 $$("[data-model]").forEach(e => e.textContent = D.models.map(modelLabel).join(", "));
 const REGIME_LABEL = {single: "Single-instruction", multi: "Multi-instruction"};
@@ -377,7 +376,6 @@ function render() {
 }
 
 $$("[data-optimizer]").forEach(e => e.textContent = D.optimizer.toUpperCase());
-$$("[data-budget]").forEach(e => e.textContent = sup(R1.budget));
 setupPage(D, renderFigs);
 render();
 document.body.dataset.state = "entering";  // drawn: placeholders off, a short fade-in on first paint

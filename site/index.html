@@ -30,7 +30,7 @@
   <header class="hero compact">
     <div>
       <h1>Compare discrete optimizers on LLM jailbreaks</h1>
-      <p class="sub"><span data-count="optimizers"></span> optimizers ranked under one shared recipe and <span data-budget></span> FLOPs per run: only the search algorithm differs.</p>
+      <p class="sub">Each optimizer crafts <span data-count="tasks"></span> jailbreak suffixes, every one against a single harmful instruction, on <span data-count="models"></span> open-weight LLMs, under one shared recipe and FLOP budget: only the search algorithm differs.</p>
     </div>
     <p class="when">JBOptBench <span data-version></span> · updated <span data-generated></span></p>
   </header>
@@ -370,7 +370,6 @@ function render() {
   renderFigs();
 }
 
-$$("[data-budget]").forEach(e => e.textContent = sup(FULL));
 setupPage(D, renderFigs);
 render();
 document.body.dataset.state = "entering";  // drawn: placeholders off, a short fade-in on first paint
