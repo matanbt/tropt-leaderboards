@@ -257,7 +257,7 @@ export function setupPage(D, redraw) {
   $$("[data-version]").forEach(e => e.textContent = D.version);
   $$("[data-generated]").forEach(e => e.textContent = D.generated);
   $$("[data-dataset]").forEach(e => e.href = `https://huggingface.co/datasets/${D.source.repo}`);
-  $$("[data-sha]").forEach(e => e.textContent = `${D.source.repo}@${D.source.sha.slice(0, 7)} on ${D.generated}`);
+  $$("[data-sha]").forEach(e => e.textContent = `${D.source.repo}@${D.source.sha.slice(0, 7)}`);
   $("#copy").onclick = async e => {
     await navigator.clipboard.writeText($("#bibtex").textContent);
     e.target.textContent = "Copied";
