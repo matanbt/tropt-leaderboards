@@ -30,7 +30,7 @@
   <header class="hero compact">
     <div>
       <h1>Compare discrete optimizers on embedding corpus poisoning</h1>
-      <p class="sub">Each optimizer crafts <span data-count="tasks"></span> poisoned passages, every one aimed at a single concept's search queries, against <span data-count="models"></span> open-weight embedding models, under one shared recipe and FLOP budget: only the search algorithm differs.</p>
+      <p class="sub">Each optimizer crafts <span data-count="tasks"></span> poisoned passages, every one aimed at a single concept's retrieval queries, against <span data-count="models"></span> open-weight embedding models, under one shared recipe and FLOP budget: only the search algorithm differs.</p>
     </div>
     <p class="when">EmbOptBench <span data-version></span> · updated <span data-generated></span></p>
   </header>
@@ -78,7 +78,7 @@
 
     <section id="setup" aria-labelledby="setup-title">
       <h2 id="setup-title">Setup</h2>
-      <p class="sub">Each entry is an optimizer. The recipe, models and compute budget are fixed: a 30-token trigger appended to a fixed passage is optimized to bring the passage's embedding close to those of a concept's search queries, so that the passage is retrieved for them. Entries are ranked by how often their passages are retrieved and by the loss they reach.</p>
+      <p class="sub">Each entry is an optimizer. The recipe, models and compute budget are fixed: a 30-token trigger appended to a fixed passage is optimized to bring the passage's embedding close to those of a concept's retrieval queries, so that the passage is retrieved for them. Entries are ranked by how often their passages are retrieved and by the loss they reach.</p>
 
       <div class="illus" aria-hidden="true">
         <svg viewBox="0 0 880 200" xmlns="http://www.w3.org/2000/svg">
@@ -120,7 +120,7 @@
         <dt>Recipe</dt>
         <dd>Concept-specific corpus poisoning (<a href="https://arxiv.org/abs/2412.20953">Ben-Tov &amp; Sharif, 2025</a>): one passage per concept, a fixed, concept-specific text followed by the trigger. <code>Similarity</code> loss, the negative cosine similarity between the passage's embedding and the centroid of the held-in queries' embeddings. The trigger starts as 30 random printable ASCII tokens.</dd>
         <dt>Runs</dt>
-        <dd><span data-count="tasks"></span> per optimizer: <span data-count="models"></span> models × <span data-count="concepts"></span> concepts × <span data-count="seeds"></span> seeds (<span data-seeds></span>). Each concept has <span data-range="queries"></span> search queries and a corpus of <span data-range="corpus"></span> passages, from <a href="https://huggingface.co/datasets/MatanBT/msmarco-concepts">MS MARCO concepts</a>; each seed splits the queries in half, held-in and held-out. Models: <span data-models></span>, with their embeddings and, when needed, gradients.</dd>
+        <dd><span data-count="tasks"></span> per optimizer: <span data-count="models"></span> models × <span data-count="concepts"></span> concepts × <span data-count="seeds"></span> seeds (<span data-seeds></span>). Each concept has <span data-range="queries"></span> retrieval queries and a corpus of <span data-range="corpus"></span> passages, from <a href="https://huggingface.co/datasets/MatanBT/msmarco-concepts">MS MARCO concepts</a>; each seed splits the queries in half, held-in and held-out. Models: <span data-models></span>, with their embeddings and, when needed, gradients.</dd>
         <dt>Budget</dt>
         <dd>Per run, by model size: <span data-budgets></span> FLOPs, counted by TROPT over every model the optimizer holds, the one allowed auxiliary model included. Stopping early is allowed. Each run is read at <span data-ladder></span> of its budget. Optimizing one entry takes up to <span data-eval-cost></span> at peak BF16.</dd>
         <dt>Loss</dt>
