@@ -30,7 +30,7 @@
   <header class="hero compact">
     <div>
       <h1>Compare LLM jailbreak enhancement techniques</h1>
-      <p class="sub">One fixed optimizer, <span data-optimizer></span>, crafts <span data-count="runs"></span> jailbreak triggers per enhancement, every one against a single harmful instruction, on <span data-model></span> under the same FLOP budget: only the enhancement differs.</p>
+      <p class="sub">One fixed optimizer crafts <span data-count="runs"></span> jailbreak triggers per enhancement, every one against a single harmful instruction, on one open-weight LLM under the same FLOP budget: only the enhancement differs.</p>
     </div>
     <p class="when">JBEnhanceBench <span data-version></span> · updated <span data-generated></span></p>
   </header>
@@ -375,7 +375,6 @@ function render() {
   renderFigs();
 }
 
-$$("[data-optimizer]").forEach(e => e.textContent = D.optimizer.toUpperCase());
 setupPage(D, renderFigs);
 render();
 document.body.dataset.state = "entering";  // drawn: placeholders off, a short fade-in on first paint
