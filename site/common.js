@@ -263,6 +263,11 @@ export function setupPage(D, redraw) {
     e.target.textContent = "Copied";
     setTimeout(() => e.target.textContent = "Copy", 1500);
   };
+  // The leaderboard's filters hug the right edge while its pickers fit beside the title; once they wrap under it, all
+  // align left (CSS cannot tell a wrapped flex row, so the pickers' position marks it).
+  const head = $(".lb-head");
+  new ResizeObserver(() => head.classList.toggle("beside",
+    head.lastElementChild.offsetTop <= head.firstElementChild.offsetTop + 4)).observe(head);
   let lastW = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; requestAnimationFrame(redraw); } });
 }

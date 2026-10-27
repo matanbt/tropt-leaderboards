@@ -262,7 +262,10 @@ nav .tabs a[aria-current="page"] { background: var(--bg); box-shadow: 0 0 0 1px 
 main { display: grid; gap: 20px; }
 main > section { min-width: 0; padding: 30px var(--pad) 32px; background: var(--bg); border: 1px solid var(--line); border-radius: 18px; }
 h2 { font-size: 21px; }
-main > section > h2 + .controls { margin-top: 16px; }
+/* the leaderboard's pickers sit right of its title when they fit, under it when they don't */
+.lb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-bottom: 14px; }
+.lb-head h2, .lb-head .controls { margin: 0; }
+.lb-head.beside + .chips { justify-content: flex-end; }
 
 /* the table spans its sheet; its first and last columns keep the sheet's gutter */
 #leaderboard .table-wrap { margin: 0 calc(-1 * var(--pad)); border: 0; border-radius: 0;

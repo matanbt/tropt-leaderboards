@@ -37,11 +37,13 @@
 
   <main>
     <section id="leaderboard" aria-labelledby="lb-title">
-      <h2 id="lb-title">JBOptBench Leaderboard</h2>
-      <div class="controls">
-        <div class="pick">Budget <div class="dd" id="budget"></div></div>
-        <div class="pick">Model <div class="dd" id="model"></div></div>
-        <button type="button" class="reset" id="reset" hidden>Reset filters</button>
+      <div class="lb-head">
+        <h2 id="lb-title">JBOptBench Leaderboard</h2>
+        <div class="controls">
+          <div class="pick">Budget <div class="dd" id="budget"></div></div>
+          <div class="pick">Model <div class="dd" id="model"></div></div>
+          <button type="button" class="reset" id="reset" hidden>Reset filters</button>
+        </div>
       </div>
       <div class="chips" id="families" role="group" aria-label="Optimizer families shown"></div>
       <div class="table-wrap">
