@@ -120,7 +120,7 @@ def jboptbench():
                                   for fk, v in fams.items()}
                              for mk, fams in boards["loss"][full].items()},  # loss-rank vs judge-rank agreement
         "optimizers": {k: {f: entries[k].get(f) for f in ("display_name", "optimizer_family", "short_citation",
-                                                    "paper_url", "tropt_url")}
+                                                    "paper_url")}
                        for k in sorted(trig.optimizer_name.unique())},  # entries not yet evaluated stay off the board
         "boards": boards,  # [metric][budget][model or "all"]["fam,fam,..."]
         "stats": stats,  # [budget][model or "all"][optimizer]
@@ -293,7 +293,7 @@ def emboptbench():
                                       for fk, v in fams.items()}
                                  for mk, fams in boards["loss"][b].items()} for b in budgets},
         "optimizers": {k: {f: entries[k].get(f) for f in ("display_name", "optimizer_family", "short_citation",
-                                                    "paper_url", "tropt_url")}
+                                                    "paper_url")}
                        for k in sorted(trig.optimizer_name.unique())},
         "boards": boards,  # [metric][budget][model or "all"]["fam,fam,..."]
         "stats": stats,  # [budget][model or "all"][optimizer]

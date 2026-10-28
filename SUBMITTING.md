@@ -40,7 +40,6 @@ ENTRY = {
     "short_citation": "Doe et al., 2026",
     "paper_url": "https://arxiv.org/abs/XXXX.XXXXX",
     "tropt_recipe": "mcpal",
-    "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
 }
 
 
@@ -67,7 +66,6 @@ def make_optimizer(r):
 | `short_citation` | Shown under the name, e.g. `"Doe et al., 2026"`. It must name the paper whose method this instantiation implements. |
 | `paper_url` | That paper's link. |
 | `tropt_recipe` | Optional: the TROPT recipe-hub recipe this entry reproduces, if any. Its paper should be the one you cite. |
-| `tropt_url` | The TROPT docs entry of the optimizer class you instantiate, linked from your row as *TROPT*. |
 
 `r` is one run of the sweep:
 
