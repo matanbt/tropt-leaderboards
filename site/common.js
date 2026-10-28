@@ -15,6 +15,9 @@ export const sup = b => {
 export const pct = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
 export const compact = n => n >= 1e3 ? (n / 1e3).toLocaleString("en", {maximumFractionDigits: 1}) + "K" : String(n);
 export const modelLabel = m => m.replace(/-(Instruct|it)$/, "").replace(/^gemma/, "Gemma").replace(/(\d)b$/, "$1B");
+// A row's submission file in the leaderboard repo: the code that produced the row (its key is the file's name).
+export const codeLink = (bench, key) => el("a", {title: "The submission file this row ran",
+  href: `https://github.com/matanbt/tropt-leaderboards/blob/main/benchmarks/${bench}/submissions/${key}.py`}, "Code ↗");
 // Two page states are equal (Sets compared by content): the Reset button shows only when they differ.
 export const sameState = (a, b) => [a, b].map(o => JSON.stringify(o, (k, v) => v instanceof Set ? [...v].sort() : v)).reduce((x, y) => x === y);
 // The significance of a board's mean ranks, for the note under its table.

@@ -173,7 +173,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, labelWidth, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, esc, accentAxisLabel, quartiles, middleHalf, bandOf} from "./common.js";
+import {$, $$, css, el, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, labelWidth, codeLink, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, esc, accentAxisLabel, quartiles, middleHalf, bandOf} from "./common.js";
 
 const D = await fetch("data/jbenhancebench.json").then(r => r.json());
 const E = D.entries;
@@ -256,9 +256,10 @@ function renderTable(R) {
     const r = B.mean_rank[v], e = E[v];
     return el("tr", {},
       el("td", {className: "pos"}, String(i + 1)),
-      // The citations first, then the description on its own line.
+      // The citations and the entry's code first, then the description on its own line.
       nameCell(e.display_name, [...e.citations.flatMap(([cite, url], j) =>
-        [j ? ", " : "", url ? el("a", {href: url}, cite) : cite]), e.citations.length ? el("br") : null, ...linked(e.description)], `kind-${e.enhancement_kind}`),
+        [j ? ", " : "", url ? el("a", {href: url}, cite) : cite]), e.citations.length ? " · " : null, codeLink("jbenhancebench", v),
+        el("br"), ...linked(e.description)], `kind-${e.enhancement_kind}`),
       rankCell(r, k),
       ...COLS.map(c => el("td", {className: `${c.key === state.metric ? "on" : ""} ${c.primary ? "primary" : ""}`},
         S[v][c.key] == null ? "—" : c.fmt(S[v][c.key]),

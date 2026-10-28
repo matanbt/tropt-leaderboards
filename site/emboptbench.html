@@ -165,7 +165,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, labelWidth, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc, quartiles, middleHalf, bandOf} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, labelWidth, codeLink, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc, quartiles, middleHalf, bandOf} from "./common.js";
 
 const D = await fetch("data/emboptbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
@@ -251,7 +251,7 @@ function renderTable(B, S) {
         el("span", {className: "row"},
           el("i", {className: `dot fam-${O[o].optimizer_family}`, title: FAM[O[o].optimizer_family]}),
           el("span", {className: "name"}, O[o].display_name)),
-        el("span", {className: "cite"}, O[o].paper_url ? el("a", {href: O[o].paper_url}, O[o].short_citation) : O[o].short_citation, ...(O[o].tropt_url ? [" · ", el("a", {href: O[o].tropt_url, title: "This optimizer in TROPT"}, "TROPT ↗")] : []))),
+        el("span", {className: "cite"}, O[o].paper_url ? el("a", {href: O[o].paper_url}, O[o].short_citation) : O[o].short_citation, " · ", codeLink("emboptbench", o), ...(O[o].tropt_url ? [" · ", el("a", {href: O[o].tropt_url, title: "This optimizer in TROPT"}, "TROPT ↗")] : []))),
       // With all models shown, a lane per model at its own mean rank (from that model's board).
       rankCell(r, k, all ? D.models.map(m => [modelLabel(m), view(state.metric, state.budget, m).mean_rank[o]]) : []),
       ...COLS.map(c => el("td", {className: [c.key === state.metric ? "on" : "", c.primary ? "primary" : ""].join(" ")},
