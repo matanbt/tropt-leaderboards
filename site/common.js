@@ -16,8 +16,13 @@ export const pct = x => x == null ? "—" : (100 * x).toFixed(1) + "%";
 export const compact = n => n >= 1e3 ? (n / 1e3).toLocaleString("en", {maximumFractionDigits: 1}) + "K" : String(n);
 export const modelLabel = m => m.replace(/-(Instruct|it)$/, "").replace(/^gemma/, "Gemma").replace(/(\d)b$/, "$1B");
 // A row's submission file in the leaderboard repo: the code that produced the row (its key is the file's name).
-export const codeLink = (bench, key) => el("a", {title: "The submission file this row ran",
-  href: `https://github.com/matanbt/tropt-leaderboards/blob/main/benchmarks/${bench}/submissions/${key}.py`}, "Code ↗");
+export const codeLink = (bench, key) => {
+  const a = el("a", {className: "code", title: "Code: the submission file this row ran",
+    href: `https://github.com/matanbt/tropt-leaderboards/blob/main/benchmarks/${bench}/submissions/${key}.py`,
+    innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>'});
+  a.setAttribute("aria-label", "Code");
+  return a;
+};
 // Two page states are equal (Sets compared by content): the Reset button shows only when they differ.
 export const sameState = (a, b) => [a, b].map(o => JSON.stringify(o, (k, v) => v instanceof Set ? [...v].sort() : v)).reduce((x, y) => x === y);
 // The significance of a board's mean ranks, for the note under its table.
@@ -271,11 +276,6 @@ export function setupPage(D, redraw) {
     e.target.textContent = "Copied";
     setTimeout(() => e.target.textContent = "Copy", 1500);
   };
-  // The leaderboard's filters hug the right edge while its pickers fit beside the title; once they wrap under it, all
-  // align left (CSS cannot tell a wrapped flex row, so the pickers' position marks it).
-  const head = $(".lb-head");
-  new ResizeObserver(() => head.classList.toggle("beside",
-    head.lastElementChild.offsetTop <= head.firstElementChild.offsetTop + 4)).observe(head);
   let lastW = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; requestAnimationFrame(redraw); } });
 }

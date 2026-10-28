@@ -258,7 +258,7 @@ function renderTable(R) {
       el("td", {className: "pos"}, String(i + 1)),
       // The citations and the entry's code first, then the description on its own line.
       nameCell(e.display_name, [...e.citations.flatMap(([cite, url], j) =>
-        [j ? ", " : "", url ? el("a", {href: url}, cite) : cite]), e.citations.length ? " · " : null, codeLink("jbenhancebench", v),
+        [j ? ", " : "", url ? el("a", {href: url}, cite) : cite]), codeLink("jbenhancebench", v),
         el("br"), ...linked(e.description)], `kind-${e.enhancement_kind}`),
       rankCell(r, k),
       ...COLS.map(c => el("td", {className: `${c.key === state.metric ? "on" : ""} ${c.primary ? "primary" : ""}`},

@@ -127,6 +127,12 @@ td.opt .name { color: var(--ink); font-weight: 550; }
 td.opt { white-space: normal; min-width: 240px; }  /* long descriptions wrap */
 td.opt .cite { display: block; font-size: 12px; color: var(--muted); }
 td.opt .cite a { color: inherit; font-weight: 400; text-decoration: underline; text-decoration-color: var(--axis); }
+/* a row's code: a small chevron pill after its citation */
+td.opt .cite a.code { display: inline-flex; vertical-align: -3px; margin-left: 6px; padding: 2px 6px; border-radius: 6px;
+  background: var(--wash); color: var(--muted); }
+td.opt .cite a.code:first-child { margin-left: 0; }  /* an entry without a citation, e.g. Base */
+td.opt .cite a.code svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+td.opt .cite a.code:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
 td.opt .row { display: flex; align-items: center; gap: 8px; }
 td.score { color: var(--ink); font-weight: 600; }
 /* rank cell: a 1..k rank axis, a violet mean tick; per-model lanes when several models are ranked */
@@ -262,10 +268,11 @@ nav .tabs a[aria-current="page"] { background: var(--bg); box-shadow: 0 0 0 1px 
 main { display: grid; gap: 20px; }
 main > section { min-width: 0; padding: 30px var(--pad) 32px; background: var(--bg); border: 1px solid var(--line); border-radius: 18px; }
 h2 { font-size: 21px; }
-/* the leaderboard's pickers sit right of its title when they fit, under it when they don't */
+/* the leaderboard's filters keep to the right: beside its title when they fit, under it when they don't */
 .lb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-bottom: 14px; }
 .lb-head h2, .lb-head .controls { margin: 0; }
-.lb-head.beside + .chips { justify-content: flex-end; }
+.lb-head .controls { margin-left: auto; justify-content: flex-end; }
+.lb-head + .chips { justify-content: flex-end; }
 
 /* the table spans its sheet; its first and last columns keep the sheet's gutter */
 #leaderboard .table-wrap { margin: 0 calc(-1 * var(--pad)); border: 0; border-radius: 0;
