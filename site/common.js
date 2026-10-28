@@ -195,6 +195,11 @@ export const SPOTS = [
   {dx: -7, dy: 12, textAnchor: "end", box: (x, y, w) => [x - 7 - w, y + 5, x - 7, y + 19]},
 ];
 const ctx = document.createElement("canvas").getContext("2d");
+/** The widest of these labels in the plots' 12px font, in px: a margin that fits every name drawn. */
+export function labelWidth(texts) {
+  ctx.font = `12px ${getComputedStyle(document.body).fontFamily}`;
+  return Math.ceil(Math.max(0, ...texts.map(t => ctx.measureText(t).width)));
+}
 export function placeLabels(pts, px, py, label, [left, right], [top, bottom]) {
   ctx.font = `12px ${getComputedStyle(document.body).fontFamily}`;
   const taken = pts.map(p => [px(p) - 7, py(p) - 7, px(p) + 7, py(p) + 7]);

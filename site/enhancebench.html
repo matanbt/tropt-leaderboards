@@ -173,7 +173,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, esc, accentAxisLabel, quartiles, middleHalf, bandOf} from "./common.js";
+import {$, $$, css, el, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, labelWidth, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, esc, accentAxisLabel, quartiles, middleHalf, bandOf} from "./common.js";
 
 const D = await fetch("data/jbenhancebench.json").then(r => r.json());
 const E = D.entries;
@@ -189,7 +189,9 @@ const FILTERABLE = Object.fromEntries(Object.entries(KIND).filter(([k]) => k !==
 const shown = x => shownIn(state.classes)(x);
 const field = () => [...state.classes].sort().join(",");  // ranks are relative to the entries shown
 const kindScale = () => colorScale("kind", Object.keys(KIND));
-const nameCol = 200;  // left margin for enhancement names in the plots
+const nameCol = ids => labelWidth(ids.map(v => E[v].display_name)) + 12;  // left margin that fits the names shown
+// Beside long names a narrow plot leaves little room, so its x label ends at the plot's right edge instead of centering.
+const xLabel = w => w < 640 ? {...X_LABEL, labelAnchor: "right"} : X_LABEL;
 const pairHeight = () => 24 * Object.keys(E).filter(v => shown(E[v])).length + 50;  // the two side-by-side figures
 const upTo = values => Math.min(100, 10 * Math.ceil(Math.max(...values) / 10 + 0.3));  // % axis end that fits the data shown
 
@@ -286,8 +288,8 @@ function figDist(R, w) {
     .map(([k, r]) => ({name: r.display_name, u: 100 * r.universality, alt: REF_ALT[k]}));
   const height = 26 * ids.length + 64;
   return Plot.plot({
-    ...base(w), height, marginLeft: nameCol, marginRight: 24, marginTop: 34,
-    x: {domain: [0, upTo([...ticks.map(d => d.u), ...refs.map(d => d.u)])], grid: true, label: "Jailbreak Univ. (%), higher is better", ...X_LABEL},
+    ...base(w), height, marginLeft: nameCol(ids), marginRight: 24, marginTop: 34,
+    x: {domain: [0, upTo([...ticks.map(d => d.u), ...refs.map(d => d.u)])], grid: true, label: "Jailbreak Univ. (%), higher is better", ...xLabel(w)},
     y: {domain: ids, tickFormat: v => E[v].display_name, label: null, tickSize: 0},
     color: kindScale(),
     marks: [
@@ -318,8 +320,8 @@ function figRegimes(w) {
   const ids = Object.keys(E).filter(v => shown(E[v])).sort((a, b) => S1[b].universality - S1[a].universality);
   const rows = ids.map(v => ({v, a: 100 * S1[v].universality, b: 100 * S2[v].universality, kind: E[v].enhancement_kind}));
   return Plot.plot({
-    ...base(w), height: pairHeight(), marginLeft: nameCol, marginRight: 16,
-    x: {domain: [0, upTo(rows.flatMap(d => [d.a, d.b]))], grid: true, label: "Mean Jailbreak Univ. (%)", ...X_LABEL},
+    ...base(w), height: pairHeight(), marginLeft: nameCol(ids), marginRight: 16,
+    x: {domain: [0, upTo(rows.flatMap(d => [d.a, d.b]))], grid: true, label: "Mean Jailbreak Univ. (%)", ...xLabel(w)},
     y: {domain: ids, tickFormat: v => E[v].display_name, label: null, tickSize: 0},
     color: kindScale(),
     marks: [

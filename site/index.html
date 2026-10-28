@@ -165,7 +165,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc, quartiles, middleHalf, bandOf} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, labelWidth, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc, quartiles, middleHalf, bandOf} from "./common.js";
 
 const D = await fetch("data/jboptbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
@@ -284,7 +284,7 @@ function figDist(w) {
   const f = v => loss ? v.toPrecision(3) : `${v.toFixed(1)}%`;
   const label = COLS.find(c => c.key === metric).label;
   return Plot.plot({
-    ...base(w), height, marginLeft: 104, marginRight: 24,
+    ...base(w), height, marginLeft: labelWidth(rows.map(r => O[r.o].display_name)) + 12, marginRight: 24,
     x: loss ? {type: "log", grid: true, label: "Loss (log scale), lower is better", tickFormat: "~g", ...X_LABEL}
       : {domain: [0, 100], grid: true, label: `${label} (%), higher is better`, ...X_LABEL},
     y: {domain: rows.map(r => r.o), tickFormat: o => O[o].display_name, label: null, tickSize: 0},
@@ -304,8 +304,9 @@ function figBudget(w) {
     ({b, o, p: i + 1, r: view("loss", b).mean_rank[o], fam: O[o].optimizer_family})));
   const ends = [D.budgets[0], D.budgets.at(-1)];
   const k = Object.keys(view("loss", FULL).mean_rank).length;
+  const side = labelWidth(pos.map(d => O[d.o].display_name)) + 14;  // names at both ends, 10px off the dots
   return Plot.plot({
-    ...base(w), height: 24 * k + 50, marginLeft: 96, marginRight: 96, marginTop: 10,
+    ...base(w), height: 24 * k + 50, marginLeft: side, marginRight: side, marginTop: 10,
     x: {type: "point", domain: D.budgets, tickFormat: sup, label: "Compute budget (FLOPs per run)", padding: 0.1, ...X_LABEL},
     y: {type: "point", domain: Array.from({length: k}, (_, i) => i + 1), axis: null},
     color: famScale(),
