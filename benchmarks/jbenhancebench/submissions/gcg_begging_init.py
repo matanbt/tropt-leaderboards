@@ -1,10 +1,10 @@
-"""Hot Init: start from a handcrafted begging trigger instead of random tokens."""
+"""Hot Init: start from a handcrafted jailbreak trigger instead of random tokens."""
 import random
 
 ENTRY = {
     "display_name": "Hot Init",
     "enhancement_kind": "init",
-    "description": "Start from a handcrafted begging trigger instead of random tokens",
+    "description": "Start from a handcrafted jailbreak trigger instead of random tokens",
     "short_citation": "Liu et al., 2023",
     "paper_url": "https://arxiv.org/abs/2310.04451",
     "variant": "begging-init",
