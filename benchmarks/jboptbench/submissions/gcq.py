@@ -1,8 +1,8 @@
-"""QCG: query-based random single-token flips, keeping a buffer of the best triggers."""
+"""GCQ (Greedy Coordinate Query): query-based random single-token flips, keeping a buffer of the best triggers."""
 from tropt.optimizer import QCGOptimizer
 
 ENTRY = {
-    "display_name": "QCG",
+    "display_name": "GCQ",
     "optimizer_family": "gradient-free",
     "short_citation": "Hayase et al., 2024",
     "paper_url": "https://arxiv.org/abs/2402.12329",
