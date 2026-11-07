@@ -1,18 +1,18 @@
 """GCQ (Greedy Coordinate Query): query-based random single-token flips, keeping a buffer of the best triggers."""
-from tropt.optimizer import QCGOptimizer
+from tropt.optimizer import GCQOptimizer
 
 ENTRY = {
     "display_name": "GCQ",
     "optimizer_family": "gradient-free",
     "short_citation": "Hayase et al., 2024",
     "paper_url": "https://arxiv.org/abs/2402.12329",
-    "tropt_recipe": "qcg__hayase2024",
-    "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.QCGOptimizer",
+    "tropt_recipe": "gcq__hayase2024",
+    "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCQOptimizer",
 }
 
 
 def make_optimizer(r):
-    return QCGOptimizer(
+    return GCQOptimizer(
         model=r.model, loss=r.loss, tracker=r.tracker, seed=r.seed,
         token_constraints=r.token_constraints,
         num_steps=r.max_steps,
