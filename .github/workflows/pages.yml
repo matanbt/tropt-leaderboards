@@ -31,7 +31,8 @@ jobs:
       - run: python build.py
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-      # The whole built site in one file: TROPT's docs deploy unpacks it at www.tropt.dev/leaderboards.
+      # The whole built site in one file: TROPT's docs deploy unpacks it at www.tropt.dev/leaderboards
+      # (redeploy tropt.dev to pick up a new version).
       - run: tar czf "$RUNNER_TEMP/leaderboards.tar.gz" -C site . && mv "$RUNNER_TEMP/leaderboards.tar.gz" site/
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -46,14 +47,3 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
-
-  # Redeploy tropt.dev so its /leaderboards copy picks up this deploy. Needs the TROPT_DOCS_TOKEN secret: a
-  # fine-grained token with Actions: Read and write on matanbt/TROPT. Without it, this job does nothing.
-  tropt-docs:
-    needs: deploy
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ secrets.TROPT_DOCS_TOKEN }}
-    steps:
-      - if: env.GH_TOKEN != ''
-        run: gh workflow run deploy_docs.yml --repo matanbt/TROPT --ref main
