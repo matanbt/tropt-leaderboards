@@ -1,6 +1,8 @@
 """What every benchmark's submitter shares: the command line, sharding, run files, the checkpoint
 rule, generation, the judge, BLEU, the re-run check and publishing."""
 import argparse
+import importlib.metadata
+import json
 import subprocess
 from pathlib import Path
 
@@ -47,6 +49,26 @@ def shard(runs, spec):
     provided every job of the split lists the same runs in the same order."""
     i, n = map(int, spec.split("/"))
     return runs[i * len(runs) // n:(i + 1) * len(runs) // n]
+
+
+def tropt_commit():
+    """The git commit of the TROPT this process imports, as pip recorded it when installing it from git
+    (benchmarks/requirements.txt pins one). Raises unless that is certain, e.g. for an editable install or a copy
+    on PYTHONPATH: every published row names the code that produced it."""
+    import tropt
+    dist = importlib.metadata.distribution("tropt")
+    vcs = json.loads(dist.read_text("direct_url.json") or "{}").get("vcs_info", {})
+    imported, installed = Path(tropt.__file__).resolve().parent, Path(dist.locate_file("tropt")).resolve()
+    if not vcs.get("commit_id") or imported != installed:
+        raise RuntimeError(f"can't tell which TROPT commit {imported} is: install TROPT with pip from git "
+                           "(pip install -r benchmarks/requirements.txt), not editable or from a copy")
+    return vcs["commit_id"]
+
+
+def run_tropt_commit(h):
+    """The TROPT commit a run file was optimized with (`optimize` stores it in every file)."""
+    assert "tropt_commit" in h, "a run file has no tropt_commit (it predates the column): re-optimize it"
+    return h.tropt_commit[0]
 
 
 def short(model_name):

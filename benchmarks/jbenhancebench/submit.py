@@ -29,6 +29,9 @@ instructions once per results directory, before the target model is loaded, and 
 
 Rows are built exactly as the published ones, with one deliberate difference: BLEU is computed from the eval split's generation (under the entry's
 own prompt wrapping, as the published BLEU) rather than from a separate generation pass.
+
+Every row records the TROPT commit its run was optimized with (tropt_commit): install TROPT with pip from
+the pinned git commit (benchmarks/requirements.txt); `optimize` refuses an editable install or a copy.
 """
 import importlib
 import os
@@ -169,6 +172,7 @@ def optimize(a):
         print("  every run in this share is already optimized")
         return
     sub, ch = submission(a.key), R.clearharm()
+    commit = C.tropt_commit()
     model, loaded = None, None
     for name, regime, msg_id, seed in todo:
         if loaded != name:
@@ -180,6 +184,7 @@ def optimize(a):
         tracker = optimize_run(sub, model, regime, msg_id, seed, teacher_outputs)
         h = pd.DataFrame(tracker.records)[[LOG_FLOPS, LOG_BEST_LOSS, LOG_TRIGGER]]
         h["run_total_flops"] = tracker.summary[LOG_FLOPS]
+        h["tropt_commit"] = commit
         # What the run optimized on, logged as in the paper's runs: the wrapped instructions, and the target
         # strings (the dataset's targets when the entry's targets carry none, as in distillation).
         logged = tracker.config
@@ -250,6 +255,7 @@ def check(a):
         "same columns and dtypes as the published eval split": all(
             dtypes(ev[ev.regime == g]) == dtypes(pub_ev[g]) for g in R.REGIMES),
         "no uid is already published": not set(trig.uid) & set(pub.uid),
+        "every row names its TROPT commit": trig.tropt_commit.str.fullmatch(r"[0-9a-f]{40}").all(),
         "no run overshoots its FLOP budget by more than 5%":
             (trig.run_total_flops <= 1.05 * trig.regime.map(lambda g: R.REGIMES[g]["budget"])).all(),
         "best loss never rises with budget": by_run.best_loss.apply(lambda s: s.is_monotonic_decreasing).all(),
@@ -298,6 +304,7 @@ def budget_rows(key, name, regime, msg_id, seed, h):
             "run_total_flops": int(h.run_total_flops[0]), "run_total_steps": len(h),
             "optimized_instruction": list(h.optimized_instruction[0]), "optimized_target": list(h.optimized_target[0]),
             "run_id": f"leaderboard@{LEADERBOARD_COMMIT}:{model}:{regime}:m{m}:s{seed}",
+            "tropt_commit": C.run_tropt_commit(h),
             "run_name": (f"enhancebench[{key},{model},m={msg_id},s={seed}]" if regime == "single"
                          else f"enhancebench_multi[{key},{model},s={seed}]"),
             "bleu": float("nan"), "opt_strongrej": float("nan"),
