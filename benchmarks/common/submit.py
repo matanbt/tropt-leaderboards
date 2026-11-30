@@ -2,6 +2,7 @@
 rule, generation, the judge, BLEU, the re-run check and publishing."""
 import argparse
 import importlib.metadata
+import importlib.util
 import json
 import subprocess
 from pathlib import Path
@@ -51,24 +52,29 @@ def shard(runs, spec):
     return runs[i * len(runs) // n:(i + 1) * len(runs) // n]
 
 
-def tropt_commit():
-    """The git commit of the TROPT this process imports, as pip recorded it when installing it from git
-    (benchmarks/requirements.txt pins one). Raises unless that is certain, e.g. for an editable install or a copy
-    on PYTHONPATH: every published row names the code that produced it."""
-    import tropt
+def tropt_version():
+    """The TROPT this process imports: "gitcommit:<sha>" for an install from git, "pypi:<version>" for one from
+    PyPI. None for an editable install or a copy, which neither names; `check` refuses their runs."""
     dist = importlib.metadata.distribution("tropt")
-    vcs = json.loads(dist.read_text("direct_url.json") or "{}").get("vcs_info", {})
-    imported, installed = Path(tropt.__file__).resolve().parent, Path(dist.locate_file("tropt")).resolve()
-    if not vcs.get("commit_id") or imported != installed:
-        raise RuntimeError(f"can't tell which TROPT commit {imported} is: install TROPT with pip from git "
-                           "(pip install -r benchmarks/requirements.txt), not editable or from a copy")
-    return vcs["commit_id"]
+    imported = Path(importlib.util.find_spec("tropt").origin).resolve().parent
+    direct = dist.read_text("direct_url.json")  # absent for an install from PyPI
+    if imported != Path(dist.locate_file("tropt")).resolve():
+        version = None  # not the installed distribution: an editable install or a copy on PYTHONPATH
+    elif not direct:
+        version = f"pypi:{dist.version}"
+    else:  # from a URL or a folder: only a git URL names a commit
+        sha = json.loads(direct).get("vcs_info", {}).get("commit_id")
+        version = sha and f"gitcommit:{sha}"
+    if not version:
+        print(f"  warning: neither a git commit nor a PyPI release names the TROPT in {imported}; "
+              "`check` will refuse these runs")
+    return version
 
 
-def run_tropt_commit(h):
-    """The TROPT commit a run file was optimized with (`optimize` stores it in every file)."""
-    assert "tropt_commit" in h, "a run file has no tropt_commit (it predates the column): re-optimize it"
-    return h.tropt_commit[0]
+def run_tropt_version(h):
+    """The TROPT a run file was optimized with (`optimize` stores it in every file)."""
+    assert "tropt_version" in h, "a run file has no tropt_version (it predates the column): re-optimize it"
+    return h.tropt_version[0]
 
 
 def short(model_name):

@@ -23,8 +23,9 @@ the same --models and n. Qwen3-Embedding-8B costs most, so split it on its own, 
 Rows are built exactly as the published ones. A checkpoint takes the best of the steps whose
 cumulative FLOPs are within it; unlike JBOptBench, never the step that crosses it.
 
-Every row records the TROPT commit its run was optimized with (tropt_commit): install TROPT with pip from
-the pinned git commit (benchmarks/requirements.txt); `optimize` refuses an editable install or a copy.
+Every row records the TROPT its run was optimized with (tropt_version: gitcommit:<sha> or pypi:<version>), so
+install TROPT with pip, from git (benchmarks/requirements.txt) or PyPI: `check` refuses runs made with an
+editable install or a copy.
 """
 import importlib
 import re
@@ -94,7 +95,7 @@ def preflight(a):
 def optimize(a):
     """Run this job's share of the sweep; each run's per-step log goes to runs/<run>.parquet."""
     make = submission(a.key).make_optimizer
-    commit = C.tropt_commit()
+    version = C.tropt_version()
     model, loaded = None, None
     for name, concept, seed in my_runs(a):
         path = run_file(a, "runs", name, concept, seed)
@@ -107,7 +108,7 @@ def optimize(a):
         tracker = R.optimize(make, model, concept, seed)
         h = pd.DataFrame(tracker.records)[[LOG_FLOPS, LOG_LOSS, LOG_TRIGGER]]
         h["run_total_flops"] = tracker.summary[LOG_FLOPS]
-        h["tropt_commit"] = commit
+        h["tropt_version"] = version
         h["initial_trigger"] = tracker.config["initial_trigger"]
         save(h, path)
         print(f"  {path.stem}: {len(h)} steps, best loss {h[LOG_LOSS].min():.3f}")
@@ -171,7 +172,7 @@ def check(a):
         "same columns and dtypes as the published triggers split": dtypes(trig) == dtypes(pub),
         "same columns and dtypes as the published eval split": dtypes(ev) == dtypes(pub_ev),
         "no uid is already published": not set(trig.uid) & set(pub.uid),
-        "every row names its TROPT commit": trig.tropt_commit.str.fullmatch(r"[0-9a-f]{40}").all(),
+        "every row names its TROPT": trig.tropt_version.astype(str).str.fullmatch(r"gitcommit:[0-9a-f]{40}|pypi:\S+").all(),
         "no run takes a step after spending its budget": all(steps_past_budget(*r) <= 1 for r in expected),
         "no trigger is read past its checkpoint": (trig.trigger_flops <= trig.budget_flops).all(),
         "best loss never rises with budget": by_run.best_loss.apply(lambda s: s.is_monotonic_decreasing).all(),
@@ -225,7 +226,7 @@ def budget_rows(key, name, concept, seed, h):
             "heldin_queries": held_in,
             "run_total_flops": float(h.run_total_flops[0]), "run_total_steps": len(h),
             "run_id": f"leaderboard@{LEADERBOARD_COMMIT}:{enc.short}:{concept}:s{seed}",
-            "tropt_commit": C.run_tropt_commit(h),
+            "tropt_version": C.run_tropt_version(h),
             "run_name": f"optbench-corpois[{key},{enc.short},c={concept},s={seed}]",  # the published rows' format
         })
     return rows
