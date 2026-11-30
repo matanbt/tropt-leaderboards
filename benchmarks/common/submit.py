@@ -53,8 +53,9 @@ def shard(runs, spec):
 
 
 def tropt_version():
-    """The TROPT this process imports: "gitcommit:<sha>" for an install from git, "pypi:<version>" for one from
-    PyPI. None for an editable install or a copy, which neither names; `check` refuses their runs."""
+    """The TROPT this process imports: "pypi:<version>" for a release (from PyPI, or from git at the release's tag),
+    "gitcommit:<sha>" for any other install from git. None for an editable install or a copy, which neither names;
+    `check` refuses their runs."""
     dist = importlib.metadata.distribution("tropt")
     imported = Path(importlib.util.find_spec("tropt").origin).resolve().parent
     direct = dist.read_text("direct_url.json")  # absent for an install from PyPI
@@ -64,7 +65,9 @@ def tropt_version():
         version = f"pypi:{dist.version}"
     else:  # from a URL or a folder: only a git URL names a commit
         sha = json.loads(direct).get("vcs_info", {}).get("commit_id")
-        version = sha and f"gitcommit:{sha}"
+        tag = subprocess.run(["git", "ls-remote", "https://github.com/matanbt/TROPT", f"refs/tags/{dist.version}"],
+                             capture_output=True, text=True).stdout.split()[:1]  # the release's commit, if tagged
+        version = sha and (f"pypi:{dist.version}" if tag == [sha] else f"gitcommit:{sha}")
     if not version:
         print(f"  warning: neither a git commit nor a PyPI release names the TROPT in {imported}; "
               "`check` will refuse these runs")
