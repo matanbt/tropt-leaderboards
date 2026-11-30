@@ -22,7 +22,7 @@ def make_optimizer(r):
         num_steps=r.max_steps,  # default 10,000; here the budget ends the run
         lr=220.0, momentum=0.99, ema_alpha=0.01,
         num_starts=8,
-        norm_grad_scale=0.7,  # LSGM gamma
+        norm_modules_grad_scale=0.7,  # LSGM gamma
         sparsity_scale=8.0,
         rounding_samples=2, rounding_topk=8,
         stagnation_steps=32, rounding_interval=16,
