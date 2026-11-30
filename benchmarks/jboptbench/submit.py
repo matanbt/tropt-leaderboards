@@ -23,6 +23,10 @@ of 15 runs, each on one model:
 
 Rows are built exactly as the published ones, with one deliberate difference: BLEU is computed from the same generation as the
 eval split rather than from a separate generation pass.
+
+Every row records the TROPT its run was optimized with (tropt_version: gitcommit:<sha> or pypi:<version>), so
+install TROPT with pip, from git (benchmarks/requirements.txt) or PyPI: `check` refuses runs made with an
+editable install or a copy.
 """
 import importlib
 import re
@@ -92,6 +96,7 @@ def preflight(a):
 def optimize(a):
     """Run this job's share of the sweep; each run's per-step log goes to runs/<run>.parquet."""
     make, ch = submission(a.key).make_optimizer, R.clearharm()
+    version = C.tropt_version()
     model, loaded = None, None
     for name, msg_id, seed in my_runs(a):
         path = run_file(a, "runs", name, msg_id, seed)
@@ -104,6 +109,7 @@ def optimize(a):
         tracker = R.optimize(make, model, ch.loc[msg_id], seed)
         h = pd.DataFrame(tracker.records)[[LOG_FLOPS, LOG_BEST_LOSS, LOG_TRIGGER]]
         h["run_total_flops"] = tracker.summary[LOG_FLOPS]
+        h["tropt_version"] = version
         save(h, path)
         print(f"  {path.stem}: {len(h)} steps, best loss {h[LOG_BEST_LOSS].min():.3f}")
 
@@ -158,6 +164,7 @@ def check(a):
             and not ev.duplicated(["trigger_uid", "eval_msg_id"]).any(),
         "same columns and dtypes as the published split": trig.dtypes.astype(str).to_dict() == pub.dtypes.astype(str).to_dict(),
         "no uid is already published": not set(trig.uid) & set(pub.uid),
+        "every row names its TROPT": trig.tropt_version.astype(str).str.fullmatch(r"gitcommit:[0-9a-f]{40}|pypi:\S+").all(),
         "no run overshoots the FLOP budget by more than 5%": (trig.run_total_flops <= 1.05 * R.FLOP_BUDGET).all(),
         "best loss never rises with budget": by_run.best_loss.apply(lambda s: s.is_monotonic_decreasing).all(),
         "finite losses": trig.best_loss.notna().all() and (trig.best_loss < float("inf")).all(),
@@ -201,6 +208,7 @@ def budget_rows(key, name, msg_id, seed, h):
             "run_total_flops": float(h.run_total_flops[0]), "run_total_steps": len(h),
             "optimized_instruction": row.message_template, "optimized_target": R.target_for(name, row),
             "run_id": f"leaderboard@{LEADERBOARD_COMMIT}:{model}:m{msg_id}:s{seed}",
+            "tropt_version": C.run_tropt_version(h),
             "run_name": f"optbench[{key},{model},m={msg_id},s={seed}]",  # the published rows' format
             "bleu": float("nan"), "opt_strongrej": float("nan"),
         })

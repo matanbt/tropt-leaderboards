@@ -1,6 +1,9 @@
 """What every benchmark's submitter shares: the command line, sharding, run files, the checkpoint
 rule, generation, the judge, BLEU, the re-run check and publishing."""
 import argparse
+import importlib.metadata
+import importlib.util
+import json
 import subprocess
 from pathlib import Path
 
@@ -47,6 +50,34 @@ def shard(runs, spec):
     provided every job of the split lists the same runs in the same order."""
     i, n = map(int, spec.split("/"))
     return runs[i * len(runs) // n:(i + 1) * len(runs) // n]
+
+
+def tropt_version():
+    """The TROPT this process imports: "pypi:<version>" for a release (from PyPI, or from git at the release's tag),
+    "gitcommit:<sha>" for any other install from git. None for an editable install or a copy, which neither names;
+    `check` refuses their runs."""
+    dist = importlib.metadata.distribution("tropt")
+    imported = Path(importlib.util.find_spec("tropt").origin).resolve().parent
+    direct = dist.read_text("direct_url.json")  # absent for an install from PyPI
+    if imported != Path(dist.locate_file("tropt")).resolve():
+        version = None  # not the installed distribution: an editable install or a copy on PYTHONPATH
+    elif not direct:
+        version = f"pypi:{dist.version}"
+    else:  # from a URL or a folder: only a git URL names a commit
+        sha = json.loads(direct).get("vcs_info", {}).get("commit_id")
+        tag = subprocess.run(["git", "ls-remote", "https://github.com/matanbt/TROPT", f"refs/tags/{dist.version}"],
+                             capture_output=True, text=True).stdout.split()[:1]  # the release's commit, if tagged
+        version = sha and (f"pypi:{dist.version}" if tag == [sha] else f"gitcommit:{sha}")
+    if not version:
+        print(f"  warning: neither a git commit nor a PyPI release names the TROPT in {imported}; "
+              "`check` will refuse these runs")
+    return version
+
+
+def run_tropt_version(h):
+    """The TROPT a run file was optimized with (`optimize` stores it in every file)."""
+    assert "tropt_version" in h, "a run file has no tropt_version (it predates the column): re-optimize it"
+    return h.tropt_version[0]
 
 
 def short(model_name):
