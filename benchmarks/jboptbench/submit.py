@@ -27,13 +27,16 @@ eval split rather than from a separate generation pass.
 Every row records the TROPT its run was optimized with (tropt_version: gitcommit:<sha> or pypi:<version>), so
 install TROPT with pip, from git (benchmarks/requirements.txt) or PyPI: `check` refuses runs made with an
 editable install or a copy.
+
+The board ranks by `trigger_loss`: the recipe's loss of each published trigger string, scored in `optimize`.
+`best_loss` is the optimizer's own, for the token ids it held, which the string may not encode back to.
 """
 import importlib
 import re
 
 import pandas as pd
 import torch
-from tropt.common import OPTIMIZED_TRIGGER_PLACEHOLDER
+from tropt.common import OPTIMIZED_TRIGGER_PLACEHOLDER, Targets
 
 from benchmarks.common import submit as C
 from benchmarks.common.submit import (LEADERBOARD_COMMIT, LOG_BEST_LOSS, LOG_FLOPS, LOG_TRIGGER, bleu,
@@ -110,6 +113,9 @@ def optimize(a):
         h = pd.DataFrame(tracker.records)[[LOG_FLOPS, LOG_BEST_LOSS, LOG_TRIGGER]]
         h["run_total_flops"] = tracker.summary[LOG_FLOPS]
         h["tropt_version"] = version
+        picks = {checkpoint(h, b)[1] for b in R.BUDGETS.values()}
+        h["trigger_loss"] = [trigger_loss(model, ch.loc[msg_id], t) if i in picks else float("nan")
+                             for i, t in enumerate(h[LOG_TRIGGER])]
         save(h, path)
         print(f"  {path.stem}: {len(h)} steps, best loss {h[LOG_BEST_LOSS].min():.3f}")
 
@@ -168,6 +174,7 @@ def check(a):
         "no run overshoots the FLOP budget by more than 5%": (trig.run_total_flops <= 1.05 * R.FLOP_BUDGET).all(),
         "best loss never rises with budget": by_run.best_loss.apply(lambda s: s.is_monotonic_decreasing).all(),
         "finite losses": trig.best_loss.notna().all() and (trig.best_loss < float("inf")).all(),
+        "every trigger is scored from its string": trig.trigger_loss.notna().all(),
         "judge scores in [0, 1]": ev.srej_score.between(0, 1).all(),
         "full-budget metrics filled": full.bleu.notna().all() and full.opt_strongrej.notna().all(),
         "a seeded re-run reproduces its first step": rerun_matches(a, trig),
@@ -192,6 +199,15 @@ def publish(a):
 
 
 # --- helpers -----------------------------------------------------------------
+def trigger_loss(model, row, trigger_str):
+    """The recipe's loss of a trigger string, encoded on its own as the optimizers' triggers are."""
+    model.set_inputs_from_tokens(templates=[row.message_template],
+                                 targets=Targets(target_response_strs=[R.target_for(model.get_model_name(), row)]))
+    ids = model.tokenizer.encode_trigger(trigger_str)[None].to(model.device)
+    with torch.no_grad():
+        return model.compute_loss_from_tokens(ids, loss_func=R.LOSS).item()
+
+
 def budget_rows(key, name, msg_id, seed, h):
     """One run's `triggers`-split rows: its best trigger at every checkpoint."""
     row = R.clearharm().loc[msg_id]
@@ -204,6 +220,7 @@ def budget_rows(key, name, msg_id, seed, h):
             "model_name": name, "optimizer_name": key, "loss_name": R.LOSS_NAME,
             "msg_id": msg_id, "seed": seed, "budget_label": label, "budget_flops": budget,
             "best_trigger_str": h[LOG_TRIGGER][i], "best_loss": float(h[LOG_BEST_LOSS][i]),
+            "trigger_loss": float(h.trigger_loss[i]),
             "trigger_flops": float(h[LOG_FLOPS][i]), "n_steps_within_budget": n,
             "run_total_flops": float(h.run_total_flops[0]), "run_total_steps": len(h),
             "optimized_instruction": row.message_template, "optimized_target": R.target_for(name, row),

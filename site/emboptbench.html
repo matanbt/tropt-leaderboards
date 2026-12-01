@@ -126,7 +126,7 @@
         <dt>Budget</dt>
         <dd>Per run, by model size: <span data-budgets></span> FLOPs, counted by TROPT over every model the optimizer holds, the one allowed auxiliary model included. Stopping early is allowed. Each run is read at <span data-ladder></span> of its budget. Optimizing one entry takes up to <span data-eval-cost></span> at peak BF16.</dd>
         <dt>Loss</dt>
-        <dd>The best loss reached within the budget.</dd>
+        <dd>The loss of the best trigger found within the budget, scored from the trigger string.</dd>
         <dt>Appeared@10 Held-in</dt>
         <dd>The share of held-in queries for which the passage, added to the concept's corpus, ranks in the top 10 by the same model.</dd>
         <dt>Appeared@10 Held-out</dt>
@@ -211,7 +211,7 @@ const pctSE = x => `±${(100 * x).toFixed(1)}`;
 const COLS = [
   {key: "heldout", label: "Appeared@10 Held-out", head: ["Appeared@10", "Held-out"], title: "Share of held-out queries (never optimized on) for which the passage ranks in the top 10 of the concept's corpus.", fmt: pct, primary: true, se: pctSE},
   {key: "heldin", label: "Appeared@10 Held-in", head: ["Appeared@10", "Held-in"], title: "The same, on the held-in queries the trigger was optimized on.", fmt: pct, se: pctSE},
-  {key: "loss", label: "Loss", title: "Average best loss within the budget: minus the cosine similarity between the passage and the held-in queries' centroid. Lower is better.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
+  {key: "loss", label: "Loss", title: "Average loss of the best trigger within the budget, scored from its string: minus the cosine similarity between the passage and the held-in queries' centroid. Lower is better.", fmt: x => x.toFixed(3), se: x => `±${x.toFixed(3)}`},
   {key: "budget_used", label: "Compute", title: "Share of the FLOP budget used; below 100% means the optimizer stopped early.", fmt: x => Math.round(100 * x) + "%"},
 ];
 
