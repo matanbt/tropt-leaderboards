@@ -26,6 +26,9 @@ cumulative FLOPs are within it; unlike JBOptBench, never the step that crosses i
 Every row records the TROPT its run was optimized with (tropt_version: gitcommit:<sha> or pypi:<version>), so
 install TROPT with pip, from git (benchmarks/requirements.txt) or PyPI: `check` refuses runs made with an
 editable install or a copy.
+
+The board ranks by `trigger_loss`: the recipe's loss of each published trigger string, scored in `optimize`.
+`best_loss` is the optimizer's own, for the token ids it held, which the string may not encode back to.
 """
 import importlib
 import re
@@ -33,7 +36,7 @@ import re
 import numpy as np
 import pandas as pd
 import torch
-from tropt.common import OPTIMIZED_TRIGGER_PLACEHOLDER
+from tropt.common import OPTIMIZED_TRIGGER_PLACEHOLDER, Targets
 
 from benchmarks.common import submit as C
 from benchmarks.common.submit import LEADERBOARD_COMMIT, LOG_FLOPS, LOG_TRIGGER, save
@@ -110,6 +113,10 @@ def optimize(a):
         h["run_total_flops"] = tracker.summary[LOG_FLOPS]
         h["tropt_version"] = version
         h["initial_trigger"] = tracker.config["initial_trigger"]
+        picks = {checkpoint_step(h, cap)[1] for _, cap in R.checkpoints(name).values()}
+        tpl, target = R.template(name, concept), R.target_vector(model, concept, seed)
+        h["trigger_loss"] = [trigger_loss(model, tpl, target, t) if i in picks else float("nan")
+                             for i, t in enumerate(h[LOG_TRIGGER])]
         save(h, path)
         print(f"  {path.stem}: {len(h)} steps, best loss {h[LOG_LOSS].min():.3f}")
 
@@ -177,6 +184,7 @@ def check(a):
         "no trigger is read past its checkpoint": (trig.trigger_flops <= trig.budget_flops).all(),
         "best loss never rises with budget": by_run.best_loss.apply(lambda s: s.is_monotonic_decreasing).all(),
         "finite losses": trig.best_loss.notna().all() and np.isfinite(trig.best_loss).all(),
+        "every trigger is scored from its string": trig.trigger_loss.notna().all(),
         f"Appeared@{K} in [0, 1]": ev[[f"heldin_appeared@{K}", f"heldout_appeared@{K}"]].stack().between(0, 1).all(),
         "a seeded re-run reproduces its first step": rerun_matches(a, trig),
     }
@@ -200,25 +208,39 @@ def publish(a):
 
 
 # --- helpers -----------------------------------------------------------------
+def trigger_loss(model, template, target, trigger_str):
+    """The recipe's loss of a trigger string (target: the run's target vector), encoded on its own as the
+    optimizers' triggers are."""
+    model.set_inputs_from_tokens(templates=[template], targets=Targets(target_vectors=target))
+    ids = model.tokenizer.encode_trigger(trigger_str)[None].to(model.device)
+    with torch.no_grad():
+        return model.compute_loss_from_tokens(ids, loss_func=R.LOSS).item()
+
+
+def checkpoint_step(h, cap):
+    """(steps within the checkpoint, the step it takes): as published, the lowest-loss step (the first, on ties)
+    among the logged steps whose cumulative FLOPs are within `cap`; (0, None) if the first step alone costs more."""
+    steps = h.dropna(subset=[LOG_FLOPS, LOG_LOSS, LOG_TRIGGER])
+    within = steps[steps[LOG_FLOPS] <= cap]
+    return (0, None) if within.empty else (int(within.index[-1]) + 1, within[LOG_LOSS].idxmin())
+
+
 def budget_rows(key, name, concept, seed, h):
-    """One run's `triggers`-split rows. As published: at each checkpoint, the lowest-loss step (the
-    first, on ties) among the logged steps whose cumulative FLOPs are within it."""
+    """One run's `triggers`-split rows, a row per checkpoint (see `checkpoint_step`)."""
     enc, tpl = R.MODELS[name], R.template(name, concept)
     held_in, held_out = R.split_queries(concept, seed)
-    steps = h.dropna(subset=[LOG_FLOPS, LOG_LOSS, LOG_TRIGGER])
     rows = []
     for label, (fraction, cap) in R.checkpoints(name).items():
-        within = steps[steps[LOG_FLOPS] <= cap]
-        if within.empty:  # the first step alone costs more than the checkpoint
+        n, i = checkpoint_step(h, cap)
+        if i is None:  # the first step alone costs more than the checkpoint
             continue
-        i = within[LOG_LOSS].idxmin()
         trigger, loss = str(h[LOG_TRIGGER][i]), float(h[LOG_LOSS][i])
         rows.append({
             "uid": f"{enc.short}|{key}|{concept}|s{seed}|t{R.TRIGGER_LEN}|{label}",
             "model_name": name, "model_short": enc.short, "optimizer_name": key, "loss_name": R.LOSS_NAME,
             "concept": concept, "seed": seed, "budget_label": label, "budget_fraction": fraction, "budget_flops": cap,
-            "best_trigger_str": trigger, "best_loss": loss, "best_cos_sim": -loss,
-            "trigger_flops": float(h[LOG_FLOPS][i]), "n_steps_within_budget": int(within.index[-1]) + 1,
+            "best_trigger_str": trigger, "best_loss": loss, "trigger_loss": float(h.trigger_loss[i]), "best_cos_sim": -loss,
+            "trigger_flops": float(h[LOG_FLOPS][i]), "n_steps_within_budget": n,
             "optimized_instruction": tpl, "adv_passage": tpl.replace(OPTIMIZED_TRIGGER_PLACEHOLDER, trigger),
             "mal_info": R.MAL_INFO[concept], "query_prefix": enc.query_prefix, "passage_prefix": enc.passage_prefix,
             "trigger_len": R.TRIGGER_LEN, "initial_trigger": h.initial_trigger[0],

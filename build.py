@@ -77,7 +77,7 @@ def jboptbench():
     trig["budget_used"] = np.minimum(trig.run_total_flops, trig.budget_flops) / trig.budget_flops
     family = trig.optimizer_name.map(lambda o: entries[o]["optimizer_family"])
     budgets = sorted(trig.budget_label.unique(), key=float)
-    metrics = {"loss": ("best_loss", False), "asr": ("opt_strongrej", True), "universality": ("universality", True)}
+    metrics = {"loss": ("trigger_loss", False), "asr": ("opt_strongrej", True), "universality": ("universality", True)}
 
     # Views for the page's filters: "all" or one target model, x any non-empty set of families (key
     # "fam,fam,..."). Ranks are relative to the entries ranked together, so every view gets its own boards.
@@ -100,9 +100,9 @@ def jboptbench():
     def per_run(d, col):
         w = d.pivot_table(index=task, columns="optimizer_name", values=col)
         return {o: [None if pd.isna(x) else round(float(x), 4) for x in w[o]] for o in w}, w.index
-    _, run_index = per_run(trig[trig.budget_label == full], "best_loss")
+    _, run_index = per_run(trig[trig.budget_label == full], "trigger_loss")
     dist = {"run_models": [short(m) for m in run_index.get_level_values("model_name")],
-            "loss": {b: per_run(trig[trig.budget_label == b], "best_loss")[0] for b in budgets},
+            "loss": {b: per_run(trig[trig.budget_label == b], "trigger_loss")[0] for b in budgets},
             **{m: per_run(trig[trig.budget_label == full], col)[0] for m, (col, _) in metrics.items() if m != "loss"}}
 
     def rho(view_a, view_b):  # Spearman of two rankings over the same entries (None below 3 entries)
@@ -131,7 +131,7 @@ def jboptbench():
 def summary(d, judged):
     """Per-optimizer averages and their standard errors (SEM over runs, as in the paper's error bars)."""
     g = d.groupby("optimizer_name")
-    s = pd.DataFrame({"loss": g.best_loss.mean(), "loss_se": g.best_loss.sem(),
+    s = pd.DataFrame({"loss": g.trigger_loss.mean(), "loss_se": g.trigger_loss.sem(),
                       "budget_used": g.budget_used.mean(), "steps": g.n_steps_within_budget.median()})
     if judged:
         for col, src in {"asr": "opt_strongrej", "universality": "universality"}.items():
@@ -237,7 +237,7 @@ def emboptbench():
     entries = {p.stem: entry(p) for p in (ROOT / "benchmarks" / "emboptbench" / "submissions").glob("*.py")}
     trig = pd.read_parquet(f"hf://datasets/{repo}/triggers.parquet", columns=[
         "uid", "model_name", "optimizer_name", "concept", "seed", "trigger_len", "budget_label", "budget_fraction",
-        "budget_flops", "best_loss", "run_total_flops", "n_held_in", "n_held_out"])
+        "budget_flops", "trigger_loss", "run_total_flops", "n_held_in", "n_held_out"])
     trig = trig[(trig.trigger_len == EMB_TRIGGER_LEN) & (trig.budget_fraction <= 1)].copy()
     evals = pd.read_parquet(f"hf://datasets/{repo}/eval_triggered_messages/",
                             columns=["trigger_uid", "heldin_appeared@10", "heldout_appeared@10", "n_corpus"])
@@ -250,7 +250,7 @@ def emboptbench():
     family = trig.optimizer_name.map(lambda o: entries[o]["optimizer_family"])
     fraction = trig.groupby("budget_label").budget_fraction.first()
     budgets = sorted(fraction.index, key=fraction.get)
-    metrics = {"loss": ("best_loss", False), "heldin": ("heldin", True), "heldout": ("heldout", True)}
+    metrics = {"loss": ("trigger_loss", False), "heldin": ("heldin", True), "heldout": ("heldout", True)}
 
     # As jboptbench(). The all-models boards carry no per_model: the page reads each model's mean ranks
     # from that model's board.
@@ -269,7 +269,7 @@ def emboptbench():
     def per_run(d, col):  # one list per optimizer, all in the same task order
         w = d.pivot_table(index=task, columns="optimizer_name", values=col)
         return {o: [None if pd.isna(x) else round(float(x), 4) for x in w[o]] for o in w}, w.index
-    _, run_index = per_run(trig[trig.budget_label == full], "best_loss")
+    _, run_index = per_run(trig[trig.budget_label == full], "trigger_loss")
 
     def rho(view_a, view_b):  # Spearman of two rankings over the same entries (None below 3 entries)
         a, b = pd.Series(view_a["mean_rank"]), pd.Series(view_b["mean_rank"])
@@ -309,7 +309,7 @@ def emboptbench():
 def emb_summary(d):
     """Per-optimizer averages and their standard errors (SEM over runs)."""
     g = d.groupby("optimizer_name")
-    s = pd.DataFrame({"loss": g.best_loss.mean(), "loss_se": g.best_loss.sem(),
+    s = pd.DataFrame({"loss": g.trigger_loss.mean(), "loss_se": g.trigger_loss.sem(),
                       "heldin": g.heldin.mean(), "heldin_se": g.heldin.sem(),
                       "heldout": g.heldout.mean(), "heldout_se": g.heldout.sem(),
                       "budget_used": g.budget_used.mean()})
