@@ -1,5 +1,5 @@
 # GPU side: running any submitter (python -m benchmarks.<benchmark>.submit). The site build needs only ../requirements.txt.
-tropt @ git+https://github.com/matanbt/TROPT.git@5309cad86b118e8fd1f49a4584ae16efc51efb1e
+tropt @ git+https://github.com/matanbt/TROPT.git@535d6f915e08a952bfd11539fbfdba994df83228
 strong_reject @ git+https://github.com/dsbowen/strong_reject.git
 transformers
 datasets
