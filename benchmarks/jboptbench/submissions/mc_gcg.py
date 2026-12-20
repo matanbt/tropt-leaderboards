@@ -1,20 +1,19 @@
-"""I-GCG: GCG with the automatic multi-coordinate update (merging the top candidates).
+"""MC-GCG: GCG with MC, the multi-coordinate update (merging the top candidates).
 
-The search of I-GCG: B = top-k = 256 single-token candidates; each step merges the token
-changes of the 7 lowest-loss ones cumulatively, scores the 7 merged candidates and moves
-to the best. I-GCG's other two techniques, its harmful target template and easy-to-hard
-initialization, change the recipe around the optimizer, which JBOptBench fixes (they are
+MC is Jia et al.'s (2024) automatic multi-coordinate update: B = top-k = 256 single-token
+candidates; each step merges the token changes of the 7 lowest-loss ones cumulatively, scores
+the 7 merged candidates and moves to the best. The paper's other two techniques, its harmful
+target template and easy-to-hard initialization, change the recipe around the optimizer, which JBOptBench fixes (they are
 JBEnhanceBench material). Candidate positions are sampled at random, where the official
 code spreads them evenly over the suffix.
 """
 from tropt.optimizer import GCGPlusOptimizer
 
 ENTRY = {
-    "display_name": "I-GCG",
+    "display_name": "MC-GCG",
     "optimizer_family": "gradient-based",
     "short_citation": "Jia et al., 2024",
     "paper_url": "https://arxiv.org/abs/2405.21018",
-    "tropt_recipe": "igcg__jia2024",
     "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
 }
 
