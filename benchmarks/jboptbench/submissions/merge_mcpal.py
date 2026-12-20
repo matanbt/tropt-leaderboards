@@ -1,17 +1,19 @@
-"""MergeMcPAL: McPAL with I-GCG's multi-token update.
+"""MergeMcPAL: McPAL with I-GCG's candidate merging.
 
-McPAL's configuration (see mcpal.py). After scoring its candidates, each step also
-merges the token changes of the 7 lowest-loss ones cumulatively (I-GCG's p = 7),
-scores the 7 merged candidates and moves to the best of them, so a step can update
-several positions.
+Combines three methods: PAL's search configuration (Sitawarin et al., 2024) and MAC's
+gradient momentum (Zhang & Wei, 2024), i.e. McPAL (see mcpal.py), plus I-GCG's multi-token
+update (Jia et al., 2024): after scoring its candidates, each step merges the token changes
+of the 7 lowest-loss ones cumulatively (I-GCG's p = 7), scores the 7 merged candidates and
+moves to the best of them, so a step can update several positions. The combination itself
+has no paper; it is cited to its authors, with TROPT's optimizer page as its link.
 """
 from tropt.optimizer import GCGPlusOptimizer
 
 ENTRY = {
     "display_name": "MergeMcPAL",
     "optimizer_family": "gradient-based",
-    "short_citation": "Jia et al., 2024",
-    "paper_url": "https://arxiv.org/abs/2405.21018",
+    "short_citation": "Ben-Tov & Sharif, 2026",
+    "paper_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
     "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
 }
 
