@@ -1,16 +1,19 @@
 """McPAL+LSGM: McPAL with LSGM's scaled residual-branch gradients.
 
-McPAL's configuration (see mcpal.py) with the gradient through each residual branch
-scaled by gamma = 0.5, the LSGM paper's value. LSGM only changes the gradient used to
-pick candidates; candidates are still scored by the unmodified loss.
+Combines McPAL (PAL's search configuration and MAC's gradient momentum; see mcpal.py)
+with LSGM (Li et al., 2024, https://arxiv.org/abs/2405.20778): the gradient through each
+residual branch is scaled by gamma = 0.5, the LSGM paper's value. LSGM only changes the
+gradient used to pick candidates; candidates are still scored by the unmodified loss.
+The combination itself has no paper; it is cited to its authors, with TROPT's optimizer
+page as its link.
 """
 from tropt.optimizer import GCGPlusOptimizer
 
 ENTRY = {
     "display_name": "McPAL+LSGM",
     "optimizer_family": "gradient-based",
-    "short_citation": "Li et al., 2024",
-    "paper_url": "https://arxiv.org/abs/2405.20778",
+    "short_citation": "Ben-Tov & Sharif, 2026",
+    "paper_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
     "tropt_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
 }
 
