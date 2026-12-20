@@ -28,7 +28,7 @@ def make_optimizer(r):
         candidate_selection="gradient",
         n_candidates=128, sample_topk=256, sample_n_replace=(1, 1),  # PAL's
         momentum=0.6,  # MAC's
-        topk_by_direction=True, sample_temperature=0.5,  # DPTO's, gamma = 0.5
+        candidate_by_grad_dir=True, sample_temperature=0.5,  # DPTO's, gamma = 0.5
         candidate_oversample_factor=1.1,
         use_retokenize=True,
     )
