@@ -1,4 +1,4 @@
-"""McPAL-CandMerge: McPAL with I-GCG's multi-token update.
+"""MergeMcPAL: McPAL with I-GCG's multi-token update.
 
 McPAL's configuration (see mcpal.py). After scoring its candidates, each step also
 merges the token changes of the 7 lowest-loss ones cumulatively (I-GCG's p = 7),
@@ -8,7 +8,7 @@ several positions.
 from tropt.optimizer import GCGPlusOptimizer
 
 ENTRY = {
-    "display_name": "McPAL-CandMerge",
+    "display_name": "MergeMcPAL",
     "optimizer_family": "gradient-based",
     "short_citation": "Jia et al., 2024",
     "paper_url": "https://arxiv.org/abs/2405.21018",
