@@ -26,6 +26,9 @@ Leaderboards for TROPT's benchmarks. The usual task is adding a submission: one 
 
 `python -m benchmarks.<benchmark>.submit {preflight,optimize,evaluate,check,publish} <key>`, in that order.
 Split `optimize` and `evaluate` over jobs with `--shard i/n`; `publish` only stages until given `--yes`.
+Install TROPT from `benchmarks/requirements.txt` (bump its pin if the optimizer was merged after it):
+`check` refuses an editable install. `publish` needs a `check` newer than every result file, and takes
+one entry at a time. See [SUBMITTING.md](SUBMITTING.md#maintainers-running-the-jboptbench-submitter).
 
 ## Layout
 

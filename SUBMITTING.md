@@ -199,9 +199,18 @@ huggingface-cli login                          # write access to the dataset
 python -m benchmarks.jboptbench.submit preflight <key>      # the file is valid; one tiny run respects the budget
 python -m benchmarks.jboptbench.submit optimize  <key>      # 4 models × 15 instructions × 3 seeds = 180 runs
 python -m benchmarks.jboptbench.submit evaluate  <key>      # each full-budget trigger × 115 instructions, judged
-python -m benchmarks.jboptbench.submit check     <key>      # every run present; integrity checks; one seeded re-run
+python -m benchmarks.jboptbench.submit check     <key>      # every run present; integrity checks; one seeded re-run (GPU)
 python -m benchmarks.jboptbench.submit publish   <key> --yes  # append to the published dataset (staged without --yes)
 ```
+
+`preflight` and `check` both need a GPU; `publish` doesn't.
+
+**Before the sweep.** Install TROPT from `benchmarks/requirements.txt`, which
+pins it to a commit. If the entry's optimizer was merged into TROPT after that
+pin, bump the pin first — otherwise the submission file won't import. An
+editable install or a copy on `PYTHONPATH` names no version, and `check` refuses
+its runs; `preflight` now stops on it, so you find out in a minute rather than
+after the sweep.
 
 **Resuming.** A run (one model × instruction × seed) is the unit of work.
 `optimize` and `evaluate` save one file per run under `--results-dir` (default
@@ -223,8 +232,20 @@ python -m benchmarks.jboptbench.submit optimize <key> --shard 0/12   # ... throu
 
 Run `evaluate` the same way, then `check` and `publish` once.
 
-After publishing, update the dataset card's optimizer list and counts, and
-rebuild the site (`gh workflow run pages.yml`, or wait for the daily build).
+**Publishing.** `check` writes a `checked` marker next to the results, and
+`publish` refuses unless that marker is newer than every result file — so a
+shard that finished (or was requeued and rewrote its file) after `check` means
+checking again. Publish one entry at a time and wait for each push: `--yes`
+reads the published splits when it runs and appends to them, so two pushes in
+parallel would each miss the other's rows. A published entry can't be replaced —
+`check` refuses a uid that is already on the board — so get it right before
+pushing.
+
+After publishing, update the dataset card (the dataset's README on the Hub):
+its optimizer list and its row counts. Then rebuild the site
+(`gh workflow run pages.yml`, or wait for the daily build) — only if the push
+actually added rows; the site reads the datasets, so nothing changes without a
+new dataset commit.
 
 The rows are built exactly as the published ones, with one documented difference. BLEU is computed from the same
 generation as the eval split rather than from a separate pass. On the published

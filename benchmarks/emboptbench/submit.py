@@ -83,6 +83,8 @@ def preflight(a):
     assert callable(getattr(sub, "make_optimizer", None)), "define make_optimizer(r)"
     published = pd.read_parquet(f"{DATASET_HUB}/triggers.parquet", columns=["optimizer_name"]).optimizer_name
     assert a.key not in set(published), f"{a.key} is already on the board"
+    assert C.tropt_version(), ("install TROPT from git or PyPI (benchmarks/requirements.txt): "
+                              "`check` refuses runs made with an editable install or a copy")
 
     name = a.models[0]
     budget = min(flops for _, flops in R.checkpoints(name).values())
