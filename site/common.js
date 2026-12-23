@@ -154,12 +154,11 @@ export function colHead(label, tip, props = {}, sort = null) {
   return th;
 }
 export const base = w => ({width: w, marginBottom: 46, style: {fontFamily: "inherit", fontSize: "12px", background: "transparent"}});
-export const X_LABEL = {labelOffset: 40, labelAnchor: "center"};  // the x label on its own row, under the ticks
-// A row's middle half (25th–75th percentile) and median, on the drawn scale (log10 for a log axis).
-export function quartiles(xs, log = false) {
-  const g = log ? Math.log10 : v => v, ig = log ? v => 10 ** v : v => v;
-  const ys = xs.map(g).sort((a, b) => a - b), n = ys.length;
-  const q = p => { const i = (n - 1) * p, j = Math.floor(i); return ig(ys[j] + (ys[Math.min(j + 1, n - 1)] - ys[j]) * (i - j)); };
+export const X_LABEL = {labelOffset: 40, labelAnchor: "center", labelArrow: "none"};  // the x label on its own row, under the ticks; no arrow, as it would point at higher values under "lower is better"
+// A row's middle half (25th–75th percentile) and median.
+export function quartiles(xs) {
+  const ys = [...xs].sort((a, b) => a - b), n = ys.length;
+  const q = p => { const i = (n - 1) * p, j = Math.floor(i); return ys[j] + (ys[Math.min(j + 1, n - 1)] - ys[j]) * (i - j); };
   return {q1: q(.25), med: q(.5), q3: q(.75)};
 }
 // Each row's middle half as a slim bar and its median as a short line, centered in a band of `band` px

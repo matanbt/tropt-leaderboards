@@ -99,7 +99,7 @@ def jboptbench():
     # the same (model, instruction, seed) order; `run_models` names each position's model.
     def per_run(d, col):
         w = d.pivot_table(index=task, columns="optimizer_name", values=col)
-        return {o: [None if pd.isna(x) else round(float(x), 4) for x in w[o]] for o in w}, w.index
+        return {o: [None if pd.isna(x) else float(f"{x:.4g}") for x in w[o]] for o in w}, w.index  # significant digits: a loss of 1e-5 is not 0
     _, run_index = per_run(trig[trig.budget_label == full], "trigger_loss")
     dist = {"run_models": [short(m) for m in run_index.get_level_values("model_name")],
             "loss": {b: per_run(trig[trig.budget_label == b], "trigger_loss")[0] for b in budgets},

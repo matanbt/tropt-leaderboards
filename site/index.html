@@ -165,7 +165,7 @@
 
 <script type="module">
 import * as Plot from "https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.16/+esm";
-import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, labelWidth, codeLink, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc, quartiles, middleHalf, bandOf} from "./common.js";
+import {$, $$, css, el, sup, pct, compact, ranked, cdNote, base, colorScale, labeledScatter, labelWidth, codeLink, setupPage, colHead, dropdown, chipFilter, figKey, rankCell, rankScale, modelLabel, sameState, X_LABEL, accentAxisLabel, esc, quartiles} from "./common.js";
 
 const D = await fetch("data/jboptbench.json").then(r => r.json());
 const O = D.optimizers, FULL = D.default_budget;
@@ -263,7 +263,8 @@ function renderTable(B, S) {
 // --- figures ---------------------------------------------------------------
 // Every run's value of the ranking measure (at the selected budget for loss; judge scores exist only at
 // the full one), one row per optimizer, sorted by the mean; the dot is the mean, as in the table.
-const LOSS_FLOOR = 1e-4;  // a log axis has no zero: smaller losses are drawn here
+const LOSS_TICKS = [0, 0.001, 0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 8, 10];
+const LANES = [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10];  // px; a run's dot takes one of these heights, so close runs stay visible
 function distRows(metric, budget) {
   const vals = metric === "loss" ? D.dist.loss[budget] : D.dist[metric], k = metric === "loss" ? 1 : 100;
   const keep = i => state.model === "all" || D.dist.run_models[i] === state.model;
@@ -278,20 +279,24 @@ function distRows(metric, budget) {
 
 function figDist(w) {
   const metric = state.metric, budget = metric === "loss" ? state.budget : FULL, loss = metric === "loss";
-  const rows = distRows(metric, budget).map(r => ({...r, ...quartiles(loss ? r.xs.map(v => Math.max(v, LOSS_FLOOR)) : r.xs, loss)}));
-  const ticks = rows.flatMap(r => r.xs.map(v => ({o: r.o, v: loss ? Math.max(v, LOSS_FLOOR) : v, fam: r.fam})));
-  const height = 26 * rows.length + 60;
+  const rows = distRows(metric, budget).map(r => ({...r, ...quartiles(r.xs)}));
+  // Lanes go around by golden-ratio steps over the sorted runs: evenly used, and the same on every draw.
+  const dots = rows.flatMap(r => [...r.xs].sort((a, b) => a - b).map((v, i) => 
+    ({o: r.o, v, fam: r.fam, lane: Math.floor(((i * 0.618034) % 1) * LANES.length)})));
+  const max = Math.max(...dots.map(d => d.v));
+  const height = 34 * rows.length + 60;
   const f = v => loss ? v.toPrecision(3) : `${v.toFixed(1)}%`;
   const label = COLS.find(c => c.key === metric).label;
   return Plot.plot({
     ...base(w), height, marginLeft: labelWidth(rows.map(r => O[r.o].display_name)) + 12, marginRight: 24,
-    x: loss ? {type: "log", grid: true, label: "Loss (log scale), lower is better", tickFormat: "~g", ...X_LABEL}
-      : {domain: [0, 100], grid: true, label: `${label} (%), higher is better`, ...X_LABEL},
+    x: loss ? {type: "pow", exponent: 1 / 3, domain: [0, 1.06 * max], insetLeft: 32, ticks: LOSS_TICKS.filter(t => t <= max && (w > 600 || ![0.001, 0.05, 0.25, 3, 5].includes(t))), grid: true, label: "Loss (cube-root scale), lower is better", tickFormat: String, ...X_LABEL}
+      : {domain: [0, 100], insetLeft: 32, grid: true, label: `${label} (%), higher is better`, ...X_LABEL},
     y: {domain: rows.map(r => r.o), tickFormat: o => O[o].display_name, label: null, tickSize: 0},
     color: famScale(),
     marks: [
-      Plot.tickX(ticks, {x: "v", y: "o", stroke: "fam", strokeOpacity: 0.35}),
-      ...middleHalf(Plot, rows, {y: "o", band: bandOf(height, 20, rows.length)}),
+      ...LANES.map((dy, lane) => Plot.dot(dots.filter(d => d.lane === lane), {x: "v", y: "o", dy, r: 1.8, fill: "fam", fillOpacity: 0.5})),
+      Plot.barX(rows, {y: "o", x1: "q1", x2: "q3", fill: "none", stroke: css("--ink-2"), strokeWidth: 1.2, inset: 3}),
+      Plot.tickX(rows, {y: "o", x: "med", stroke: css("--ink"), strokeWidth: 2.5, insetTop: 3, insetBottom: 3}),
       Plot.dot(rows, {x: "m", y: "o", fill: "fam", r: 5, stroke: css("--bg"), strokeWidth: 2}),
       Plot.tip(rows, Plot.pointerY({x: "m", y: "o", title: d =>
         `${O[d.o].display_name}\nmean ${f(d.m)} ± ${f(d.se)}\nmedian ${f(d.med)}\nmiddle half ${f(d.q1)}–${f(d.q3)}\n${d.xs.length} runs`})),
@@ -355,8 +360,7 @@ function renderFigs() {
   const runs = distRows(state.metric, state.budget)[0]?.xs.length;
   $("#fig-dist-sub").innerHTML =
     `${state.metric === "loss" ? `${mk("Loss")} at <b>${sup(state.budget)} FLOPs</b>` : `${mk(measure)} at the full <b>${sup(FULL)}</b> budget`}`
-    + `${scope(false)}: each tick is one run (${runs} per optimizer), the bar spans the middle half (25th–75th percentile) with a line at the median, and the dot is the mean; rows sorted by the mean.`
-    + (state.metric === "loss" ? ` Losses below 10⁻⁴ are drawn at 10⁻⁴.` : "");
+    + `${scope(false)}: each small dot is one run (${runs} per optimizer; vertical position only separates them), the box spans the middle half (25th–75th percentile) with a line at the median, and the large dot is the mean; rows sorted by the mean.`;
   // Each caption names the filters in effect, and what the figure keeps fixed only where a filter suggests otherwise.
   $("#fig-budget-sub").innerHTML =
     `Leaderboard position by loss at each FLOP budget${scope(false)}; the shaded column is the selected budget, <b>${sup(state.budget)}</b>.`
