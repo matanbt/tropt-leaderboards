@@ -1,4 +1,4 @@
-"""McPAL-DPTO: McPAL with DPTO's direction-priority top-k.
+"""McPAL+DPTO: McPAL with DPTO's direction-priority top-k.
 
 Combines McPAL (PAL's search configuration and MAC's gradient momentum; see mcpal.py) with
 DPTO, the Direction-Priority Token Optimization of TAO-Attack (Xu et al., 2026,
@@ -11,7 +11,7 @@ authors, with TROPT's optimizer page as its link.
 from tropt.optimizer import GCGPlusOptimizer
 
 ENTRY = {
-    "display_name": "McPAL-DPTO",
+    "display_name": "McPAL+DPTO",
     "optimizer_family": "gradient-based",
     "short_citation": "Ben-Tov & Sharif, 2026",
     "paper_url": "https://tropt.dev/api/optimizer.html#tropt.optimizer.GCGPlusOptimizer",
