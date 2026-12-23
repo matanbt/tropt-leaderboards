@@ -151,6 +151,8 @@ def preflight(a):
         'the entry changes the prompt, target or initial trigger: name it in ENTRY["variant"]'
     published = pd.read_parquet(f"{DATASET_HUB}/triggers.parquet", columns=["variant_name"]).variant_name
     assert a.key not in set(published), f"{a.key} is already on the board"
+    assert C.tropt_version(), ("install TROPT from git or PyPI (benchmarks/requirements.txt): "
+                              "`check` refuses runs made with an editable install or a copy")
 
     name = a.models[0]
     teacher_outputs = teacher(a, name)  # before the target model
